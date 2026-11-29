@@ -1,12 +1,16 @@
 package br.org.edu.ifrn.carros.model;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "test_drive")
 public class TestDrive {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     @Column(nullable = false)
     private Long carroId;
 
@@ -15,15 +19,61 @@ public class TestDrive {
 
     @Column(nullable = false)
     private LocalDateTime dataHora;
-    protected TestDrive() {}
-    public TestDrive(Long carroId, Long usuarioId, LocalDateTime dataHora) { atualizar(carroId, usuarioId, dataHora); }
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private StatusTestDrive status = StatusTestDrive.CONFIRMADO;
+
+    protected TestDrive() {
+    }
+
+    public TestDrive(Long carroId, Long usuarioId, LocalDateTime dataHora) {
+        atualizar(carroId, usuarioId, dataHora);
+    }
+
     public void atualizar(Long carroId, Long usuarioId, LocalDateTime dataHora) {
         this.carroId = carroId;
         this.usuarioId = usuarioId;
         this.dataHora = dataHora;
     }
-    public Long getId() { return id; }
-    public Long getCarroId() { return carroId; }
-    public Long getUsuarioId() { return usuarioId; }
-    public LocalDateTime getDataHora() { return dataHora; }
+
+    public void cancelar() {
+        if (status != StatusTestDrive.CONFIRMADO) {
+            throw new IllegalStateException(
+                    "Somente agendamentos confirmados podem ser cancelados."
+            );
+        }
+
+        this.status = StatusTestDrive.CANCELADO;
+    }
+
+    public void realizar() {
+        if (status != StatusTestDrive.CONFIRMADO) {
+            throw new IllegalStateException(
+                    "Somente agendamentos confirmados podem ser realizados."
+            );
+        }
+
+        this.status = StatusTestDrive.REALIZADO;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getCarroId() {
+        return carroId;
+    }
+
+    public Long getUsuarioId() {
+        return usuarioId;
+    }
+
+    public LocalDateTime getDataHora() {
+        return dataHora;
+    }
+
+    public StatusTestDrive getStatus() {
+        return status;
+    }
 }
