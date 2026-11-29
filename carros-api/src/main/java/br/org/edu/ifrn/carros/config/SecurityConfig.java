@@ -22,9 +22,11 @@ public class SecurityConfig {
 
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             String perfil = jwt.getClaimAsString("perfil");
+
             if (!"ADMIN".equals(perfil) && !"CLIENTE".equals(perfil)) {
                 return List.of();
             }
+
             return List.of(new SimpleGrantedAuthority("ROLE_" + perfil));
         });
 
@@ -52,8 +54,7 @@ public class SecurityConfig {
 
                         .requestMatchers("/test-drives/**").denyAll()
 
-                        .requestMatchers("/carros/**", "/usuarios/**",
-                                "/vendas/**", "/contabilidade/**", "/adm/**")
+                        .requestMatchers("/carros/**", "/usuarios/**", "/adm/**")
                         .hasRole("ADMIN")
 
                         .anyRequest().denyAll()

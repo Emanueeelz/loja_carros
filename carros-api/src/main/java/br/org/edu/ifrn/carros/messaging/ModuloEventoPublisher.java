@@ -14,38 +14,49 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 public class ModuloEventoPublisher {
-    private static final Logger log = LoggerFactory.getLogger(ModuloEventoPublisher.class);
+
+    private static final Logger log =
+            LoggerFactory.getLogger(ModuloEventoPublisher.class);
+
     private final RabbitTemplate rabbit;
     private final ObjectMapper mapper;
     private final String fila;
-    private final String filaRespostaAdm;
 
-    public ModuloEventoPublisher(RabbitTemplate rabbit, ObjectMapper mapper,
-    @Value("${app.rabbitmq.fila}") String fila,
-    @Value("${app.rabbitmq.fila-resposta-adm}") String filaRespostaAdm) {
+    public ModuloEventoPublisher(
+            RabbitTemplate rabbit,
+            ObjectMapper mapper,
+            @Value("${app.rabbitmq.fila}") String fila) {
+
         this.rabbit = rabbit;
         this.mapper = mapper;
         this.fila = fila;
-        this.filaRespostaAdm = filaRespostaAdm;
     }
 
-    // Publicar somente depois que os dados forem confirmados no MySQL.
     @TransactionalEventListener
     public void publicar(ModuloEvento evento) {
         try {
             String json = mapper.writeValueAsString(evento);
+
             rabbit.convertAndSend("", fila, json, mensagem -> {
-                mensagem.getMessageProperties().setDeliveryMode(MessageDeliveryMode.PERSISTENT);
-                if ("ADM".equals(evento.modulo())) {
-                    mensagem.getMessageProperties().setReplyTo(filaRespostaAdm);
-                    mensagem.getMessageProperties().setCorrelationId(evento.eventoId());
-                }
+                mensagem.getMessageProperties()
+                        .setDeliveryMode(MessageDeliveryMode.PERSISTENT);
+
                 return mensagem;
             });
-            log.info("Evento enviado: modulo={} acao={} id={}",
-            evento.modulo(), evento.acao(), evento.eventoId());
+
+            log.info(
+                    "Evento enviado: modulo={} acao={} id={}",
+                    evento.modulo(),
+                    evento.acao(),
+                    evento.eventoId()
+            );
+
         } catch (JsonProcessingException | AmqpException ex) {
-            log.error("Dados salvos, mas nao foi possivel publicar o evento {}", evento.eventoId(), ex);
+            log.error(
+                    "Dados salvos, mas nao foi possivel publicar o evento {}",
+                    evento.eventoId(),
+                    ex
+            );
         }
     }
 }

@@ -7,13 +7,9 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitConfig {
-    @Bean
-    public Queue filaLogs(@Value("${app.rabbitmq.fila}") String nome) {
-        return new Queue(nome, true);
-    }
 
     @Bean
-    public Queue filaRespostaAdm(@Value("${app.rabbitmq.fila-resposta-adm}") String nome) {
+    public Queue filaLogs(@Value("${app.rabbitmq.fila}") String nome) {
         return new Queue(nome, true);
     }
 }
