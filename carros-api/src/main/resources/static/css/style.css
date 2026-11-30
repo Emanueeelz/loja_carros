@@ -1,4 +1,4 @@
-/* Configurações gerais */
+/* configurações gerais */
 
 * {
     margin: 0;
@@ -23,7 +23,7 @@ body {
     margin: 0 auto;
 }
 
-/* Menu */
+/* menu */
 
 header {
     background: #101317;
@@ -86,7 +86,7 @@ nav {
     color: #d6aa65;
 }
 
-/* Página inicial */
+/* página inicial */
 
 .hero {
     padding: 130px 0;
@@ -138,7 +138,7 @@ nav {
     transform: translateY(-2px);
 }
 
-/* Catálogo */
+/* catálogo */
 
 .catalogo {
     padding: 80px 0 100px;
@@ -164,7 +164,7 @@ nav {
     font-size: 14px;
 }
 
-/* Filtros de pesquisa */
+/* filtros de pesquisa */
 
 #filtros {
     display: flex;
@@ -226,7 +226,7 @@ nav {
     background: #444b54;
 }
 
-/* Cards do catálogo */
+/* cards do catálogo */
 
 #lista-carros {
     display: grid;
@@ -307,7 +307,7 @@ nav {
 }
 
 
-/* Página de detalhes */
+/* página de detalhes */
 
 .pagina-detalhes {
     padding-top: 35px;
@@ -342,7 +342,7 @@ nav {
     display: none;
 }
 
-/* Parte superior */
+/* parte superior */
 
 .detalhes-topo {
     display: grid;
@@ -351,7 +351,7 @@ nav {
     align-items: start;
 }
 
-/* Imagem */
+/* imagem */
 
 .coluna-imagem {
     min-width: 0;
@@ -385,7 +385,7 @@ nav {
     font-size: 15px;
 }
 
-/* Preparação da futura galeria */
+/* galeria */
 
 .galeria-miniaturas {
     display: grid;
@@ -427,7 +427,7 @@ nav {
     object-fit: cover;
 }
 
-/* Informações */
+/* informações */
 
 .coluna-informacoes {
     min-width: 0;
@@ -464,7 +464,7 @@ nav {
     margin-bottom: 14px;
 }
 
-/* Especificações compactas */
+/* especificações */
 
 .especificacoes {
     display: grid;
@@ -493,7 +493,7 @@ nav {
     overflow-wrap: anywhere;
 }
 
-/* Descrição */
+/* descrição */
 
 .descricao-detalhes {
     width: 100%;
@@ -511,7 +511,7 @@ nav {
     overflow-wrap: anywhere;
 }
 
-/* Rodapé */
+/* rodapé */
 
 footer {
     border-top: 1px solid #292d32;
@@ -529,7 +529,7 @@ footer p {
     font-size: 13px;
 }
 
-/* Responsividade para tablets */
+/* tablets */
 
 @media (max-width: 800px) {
     .catalogo-topo {
@@ -541,14 +541,14 @@ footer p {
         max-width: 100%;
     }
 
-    /* Detalhes: foto acima das informações no tablet */
+    /* detalhes: foto acima das informações no tablet */
     .detalhes-topo {
         grid-template-columns: 1fr;
         gap: 25px;
     }
 }
 
-/* Responsividade para celulares */
+/* celulares */
 
 @media (max-width: 600px) {
     nav {

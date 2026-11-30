@@ -94,7 +94,7 @@ public class CarroService {
     public Carro criar(CarroRequest request, List<MultipartFile> imagens) {
         validarQuantidade(imagens);
 
-        // Registrar antes de salvar permite apagar fotos em caso de rollback.
+        // registrar antes de salvar permite apagar fotos em caso de rollback.
         List<String> arquivosNovos = salvarImagensComRollback(imagens);
 
         Carro carro = new Carro(
@@ -144,7 +144,7 @@ public class CarroService {
         List<String> arquivosAntigos = carro.getNomesDasFotos();
         List<String> arquivosNovos = salvarImagensComRollback(imagens);
 
-        // Remove fotos antigas somente depois que o banco confirmar a troca.
+        // remove fotos antigas somente depois que o banco confirmar a troca.
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
                     @Override
@@ -159,7 +159,7 @@ public class CarroService {
         return carro;
     }
 
-    // Mantido por compatibilidade com clientes antigos da API.
+    // mantido por compatibilidade com clientes antigos da API.
     @Transactional
     public Carro atualizarFoto(Long id, MultipartFile foto) {
         Carro carro = buscar(id);

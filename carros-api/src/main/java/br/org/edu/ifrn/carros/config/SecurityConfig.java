@@ -1,4 +1,3 @@
-
 package br.org.edu.ifrn.carros.config;
 
 import jakarta.servlet.DispatcherType;
@@ -41,66 +40,66 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // ERROS
+                        // erros
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
 
-                        // PAGINAS E ARQUIVOS PUBLICOS
+                        // paginas e arquivos publicos
                         .requestMatchers(HttpMethod.GET,
                                 "/", "/index.html", "/detalhes.html",
                                 "/login.html", "/cadastro.html", "/admin.html",
                                 "/css/**", "/js/**").permitAll()
 
-                        // LOGIN E CADASTRO
+                        // login e cadastro
                         .requestMatchers(HttpMethod.POST,
                                 "/auth/login", "/usuarios").permitAll()
 
-                        // CATALOGO PUBLICO
+                        // catalogo publico
                         .requestMatchers(HttpMethod.GET,
                                 "/carros", "/carros/*", "/carros/*/foto",
                                 "/carros/*/fotos/*").permitAll()
 
-                        // TEST-DRIVES
+                        // test-drive
 
-                        // ADMIN lista todos os agendamentos
+                        // admin - lista agendamentos
                         .requestMatchers(HttpMethod.GET, "/test-drives")
                         .hasRole("ADMIN")
 
-                        // CLIENTE lista seus proprios agendamentos
+                        // cliente - lista agendamentos
                         .requestMatchers(HttpMethod.GET, "/test-drives/me")
                         .hasRole("CLIENTE")
 
-                        // CLIENTE consulta somente agendamentos proprios
-                        // ADMIN pode consultar qualquer agendamento
+                        // cliente - consulta proprios agendamentos
+                        // admin - consulta qualquer agendamento
                         .requestMatchers(HttpMethod.GET, "/test-drives/*")
                         .hasAnyRole("ADMIN", "CLIENTE")
 
-                        // CLIENTE cria agendamentos
+                        // cliente - cria agendamentos
                         .requestMatchers(HttpMethod.POST, "/test-drives")
                         .hasRole("CLIENTE")
 
-                        // CLIENTE atualiza seus agendamentos
+                        // cliente - atualiza seus agendamentos
                         .requestMatchers(HttpMethod.PUT, "/test-drives/*")
                         .hasRole("CLIENTE")
 
-                        // CLIENTE cancela seus agendamentos
+                        // cliente - cancela seus agendamentos
                         .requestMatchers(HttpMethod.PATCH,
                                 "/test-drives/*/cancelar")
                         .hasRole("CLIENTE")
 
-                        // Somente ADMIN pode concluir um test-drive
+                        // addmin - concluir tes-drive
                         .requestMatchers(HttpMethod.PATCH,
                                 "/test-drives/*/realizar")
                         .hasRole("ADMIN")
 
-                        // Bloqueia outras operacoes de test-drive
+                        // bloqueia outras operacoes de test-drive
                         .requestMatchers("/test-drives/**").denyAll()
 
-                        // GERENCIAMENTO ADMINISTRATIVO
+                        // gerenciamento admin
                         .requestMatchers("/carros/**", "/usuarios/**", "/adm/**")
                         .hasRole("ADMIN")
 
-                        // DEMAIS ROTAS BLOQUEADAS
+                        // demais rotas bloqueadas
                         .anyRequest().denyAll()
                 )
 

@@ -95,7 +95,7 @@ public class Carro {
         this.situacao = SituacaoCarro.INATIVO;
     }
 
-    // Usado pelo endpoint antigo de troca de uma única fotografia.
+    // usado pelo endpoint antigo de troca de uma única fotografia.
     public void definirFoto(String fotoPrincipal) {
         this.fotoPrincipal = fotoPrincipal;
     }
@@ -127,7 +127,7 @@ public class Carro {
                 : null;
     }
 
-    // Campo disponível no JSON para o frontend construir as miniaturas.
+    // campo disponível no JSON para o frontend construir as miniaturas.
     public int getQuantidadeFotos() {
         return getNomesDasFotos().size();
     }

@@ -44,13 +44,13 @@ public class CarroController {
         return service.buscarDisponivel(id);
     }
 
-    // Fotografia principal utilizada pelo catálogo.
+    // fotografia principal utilizada pelo catálogo.
     @GetMapping("/{id}/foto")
     public ResponseEntity<Resource> buscarFoto(@PathVariable Long id) {
         return responderFoto(service.buscarNomeFotoDisponivel(id, 0));
     }
 
-    // Foto 0 = capa; índices 1 a 4 = fotografias adicionais.
+    // foto 0 = capa; índices 1 a 4 = fotografias adicionais.
     @GetMapping("/{id}/fotos/{indice}")
     public ResponseEntity<Resource> buscarFotoGaleria(
             @PathVariable Long id,

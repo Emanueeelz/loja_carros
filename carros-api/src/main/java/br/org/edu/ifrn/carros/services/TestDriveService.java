@@ -46,21 +46,21 @@ public class TestDriveService {
         this.usuarios = usuarios;
     }
 
-    // LISTAR TODOS OS AGENDAMENTOS - ADMIN
+    // admin - listar
 
     @Transactional(readOnly = true)
     public List<TestDrive> listar() {
         return repository.findAll();
     }
 
-    // LISTAR AGENDAMENTOS DO CLIENTE
+    // cliente - listar
 
     @Transactional(readOnly = true)
     public List<TestDrive> listarDoUsuario(Long usuarioId) {
         return repository.findByUsuarioIdOrderByDataHoraDesc(usuarioId);
     }
 
-    // BUSCAR AGENDAMENTO
+    // buscar
 
     @Transactional(readOnly = true)
     public TestDrive buscar(
@@ -77,7 +77,7 @@ public class TestDriveService {
         return entidade;
     }
 
-    // CRIAR AGENDAMENTO
+    // criar
 
     @Transactional
     public TestDrive criar(
@@ -86,7 +86,7 @@ public class TestDriveService {
 
         validarAgendamento(request.dataHora());
 
-        // Bloqueia o carro antes de consultar conflitos.
+        // bloqueia o carro antes de consultar conflitos.
         Carro carro = buscarCarroComBloqueio(request.carroId());
         validarCarroDisponivel(carro);
 
@@ -116,7 +116,7 @@ public class TestDriveService {
         return entidade;
     }
 
-    // ATUALIZAR HORARIO
+    // atualizar horario
 
     @Transactional
     public TestDrive atualizar(
@@ -163,7 +163,7 @@ public class TestDriveService {
         return entidade;
     }
 
-    // CANCELAR SEM EXCLUIR O HISTORICO
+    // cancelar
 
     @Transactional
     public void cancelar(Long id, Long usuarioId) {
@@ -190,7 +190,7 @@ public class TestDriveService {
         emitir("TEST_DRIVE_CANCELADO", entidade);
     }
 
-    // MARCAR TEST-DRIVE COMO REALIZADO - ADMIN
+    // admin - marcar realizado
 
     @Transactional
     public void realizar(Long id) {
@@ -219,7 +219,7 @@ public class TestDriveService {
         emitir("TEST_DRIVE_REALIZADO", entidade);
     }
 
-    // BUSCAR REGISTRO INTERNAMENTE
+    // buscar registro interno
 
     private TestDrive buscarRegistro(Long id) {
         return repository.findById(id).orElseThrow(() ->
@@ -230,7 +230,7 @@ public class TestDriveService {
         );
     }
 
-    // IMPEDIR ACESSO A AGENDAMENTOS DE OUTROS CLIENTES
+    // impedir acesso
 
     private void validarProprietario(
             TestDrive entidade,
@@ -244,7 +244,7 @@ public class TestDriveService {
         }
     }
 
-    // BLOQUEIO TRANSACIONAL DO VEICULO
+    // bloqueio
 
     private Carro buscarCarroComBloqueio(Long carroId) {
         return carros.buscarParaAgendamento(carroId)
@@ -256,7 +256,7 @@ public class TestDriveService {
                 );
     }
 
-    // VALIDAR SITUACAO DO CARRO
+    // validar carro
 
     private void validarCarroDisponivel(Carro carro) {
         if (carro.getSituacao() != SituacaoCarro.DISPONIVEL) {
@@ -267,7 +267,7 @@ public class TestDriveService {
         }
     }
 
-    // VALIDAR CONFLITOS ENTRE AGENDAMENTOS
+    // validar horario conflito
 
     private void validarDisponibilidade(
             Long carroId,
@@ -294,7 +294,7 @@ public class TestDriveService {
         }
     }
 
-    // VALIDAR DATA E HORARIO
+    // validar data e hora
 
     private void validarAgendamento(LocalDateTime dataHora) {
 
@@ -327,7 +327,7 @@ public class TestDriveService {
         LocalTime inicio = dataHora.toLocalTime();
         LocalTime fim = inicio.plusMinutes(DURACAO_MINUTOS);
 
-        // Segunda a sexta: 08:00 - 12:00
+        // segunda a sexta: 08:00 - 12:00
         boolean manha = dentroDoHorario(
                 inicio,
                 fim,
@@ -335,7 +335,7 @@ public class TestDriveService {
                 LocalTime.of(12, 0)
         );
 
-        // Segunda a sexta: 13:00 - 18:00
+        // segunda a sexta: 13:00 - 18:00
         boolean tarde = dentroDoHorario(
                 inicio,
                 fim,
@@ -343,7 +343,7 @@ public class TestDriveService {
                 LocalTime.of(18, 0)
         );
 
-        // Sabado funciona somente pela manha.
+        // sabado funciona somente pela manha.
         boolean horarioValido = dia == DayOfWeek.SATURDAY
                 ? manha
                 : manha || tarde;
@@ -356,7 +356,7 @@ public class TestDriveService {
         }
     }
 
-    // VERIFICAR SE O HORARIO CABE NO EXPEDIENTE
+    // verificar horario expediente
 
     private boolean dentroDoHorario(
             LocalTime inicio,
@@ -368,7 +368,7 @@ public class TestDriveService {
                 && !fim.isAfter(fechamento);
     }
 
-    // PUBLICAR EVENTO PARA AUDITORIA
+    // publicar auditoria
 
     private void emitir(String acao, TestDrive entidade) {
 

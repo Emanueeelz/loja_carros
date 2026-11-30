@@ -35,7 +35,7 @@ public class CarroAdminController {
         return service.buscar(id);
     }
 
-    // Fotografias disponíveis para o administrador,
+    // fotografias disponíveis para o administrador,
     // inclusive de veículos inativos.
     @GetMapping("/{id}/fotos/{indice}")
     public ResponseEntity<Resource> buscarFoto(

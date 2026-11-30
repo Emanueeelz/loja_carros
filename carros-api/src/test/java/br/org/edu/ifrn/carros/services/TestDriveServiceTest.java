@@ -1,4 +1,3 @@
-
 package br.org.edu.ifrn.carros.services;
 
 import br.org.edu.ifrn.carros.dto.TestDriveRequest;
@@ -50,7 +49,7 @@ class TestDriveServiceTest {
     @InjectMocks
     private TestDriveService service;
 
-    // RETORNA UMA DATA FUTURA EM UMA SEGUNDA-FEIRA
+    // retorna dada futura na segunda
 
     private LocalDateTime proximaSegunda(int hora, int minuto) {
         return LocalDate.now()
@@ -58,7 +57,7 @@ class TestDriveServiceTest {
                 .atTime(hora, minuto);
     }
 
-    // CONFIGURA UM VEICULO DISPONIVEL
+    // configura carro disponivel
 
     private void configurarCarroDisponivel(Long carroId) {
 
@@ -71,7 +70,7 @@ class TestDriveServiceTest {
                 .thenReturn(SituacaoCarro.DISPONIVEL);
     }
 
-    // TESTE 1 - NAO PERMITIR DATAS PASSADAS
+    // teste 1 - nao permitir datas passadas
 
     @Test
     void naoDeveAgendarNoPassado() {
@@ -91,7 +90,7 @@ class TestDriveServiceTest {
         verify(repository, never()).save(any());
     }
 
-    // TESTE 2 - NAO PERMITIR AGENDAMENTOS AOS DOMINGOS
+    // teste 2 - nao permitir agendamento aos domingos
 
     @Test
     void naoDeveAgendarNoDomingo() {
@@ -115,7 +114,7 @@ class TestDriveServiceTest {
         verify(repository, never()).save(any());
     }
 
-    // TESTE 3 - NAO PERMITIR HORARIO DE ALMOCO
+    // teste 3 - nao permitir no horario de almoco
 
     @Test
     void naoDeveAgendarDuranteAlmoco() {
@@ -135,7 +134,7 @@ class TestDriveServiceTest {
         verify(repository, never()).save(any());
     }
 
-    // TESTE 4 - VALIDAR INTERVALOS DE 30 MINUTOS
+    // teste 4 - intervalos de 30 min
 
     @Test
     void naoDevePermitirHorarioForaDoIntervalo() {
@@ -155,7 +154,7 @@ class TestDriveServiceTest {
         verify(repository, never()).save(any());
     }
 
-    // TESTE 5 - NAO AGENDAR VEICULO VENDIDO
+    // teste 5 - nao agendar veiculo vendido
 
     @Test
     void naoDeveAgendarVeiculoVendido() {
@@ -183,7 +182,7 @@ class TestDriveServiceTest {
         verify(repository, never()).save(any());
     }
 
-    // TESTE 6 - IMPEDIR HORARIOS CONFLITANTES
+    // teste 6 - impedir horarios conflitantes
 
     @Test
     void naoDevePermitirHorarioOcupado() {
@@ -213,7 +212,7 @@ class TestDriveServiceTest {
         verify(repository, never()).save(any());
     }
 
-    // TESTE 7 - CRIAR AGENDAMENTO VALIDO
+    // teste 7 - criar agendamento valido
 
     @Test
     void deveCriarAgendamentoValido() {
@@ -243,7 +242,7 @@ class TestDriveServiceTest {
         verify(publisher).publishEvent(any(ModuloEvento.class));
     }
 
-    // TESTE 8 - CANCELAR SEM APAGAR O HISTORICO
+    // teste 8 - cancelar sem apagar historico
 
     @Test
     void deveCancelarAgendamentoSemExcluir() {

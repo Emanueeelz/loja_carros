@@ -27,14 +27,14 @@ public class TestDriveController {
         this.service = service;
     }
 
-    // LISTAR TODOS OS AGENDAMENTOS - ADMIN
+    // admin - listar
 
     @GetMapping
     public List<TestDrive> listar() {
         return service.listar();
     }
 
-    // LISTAR MEUS AGENDAMENTOS - CLIENTE
+    // cliente - listar
 
     @GetMapping("/me")
     public List<TestDrive> meusAgendamentos(
@@ -43,7 +43,7 @@ public class TestDriveController {
         return service.listarDoUsuario(obterUsuarioId(jwt));
     }
 
-    // BUSCAR AGENDAMENTO POR ID
+    // buscar
 
     @GetMapping("/{id}")
     public TestDrive buscar(
@@ -60,7 +60,7 @@ public class TestDriveController {
         );
     }
 
-    // CRIAR AGENDAMENTO
+    // criar
 
     @PostMapping
     public ResponseEntity<TestDrive> criar(
@@ -77,7 +77,7 @@ public class TestDriveController {
                 .body(salvo);
     }
 
-    // ATUALIZAR HORARIO DO AGENDAMENTO
+    // atualizar
 
     @PutMapping("/{id}")
     public TestDrive atualizar(
@@ -92,7 +92,7 @@ public class TestDriveController {
         );
     }
 
-    // CANCELAR AGENDAMENTO SEM EXCLUIR DO BANCO
+    // cancelar
 
     @PatchMapping("/{id}/cancelar")
     public ResponseEntity<Void> cancelar(
@@ -104,7 +104,7 @@ public class TestDriveController {
         return ResponseEntity.noContent().build();
     }
 
-    // MARCAR TEST-DRIVE COMO REALIZADO - ADMIN
+    // admin - marcar realizado
 
     @PatchMapping("/{id}/realizar")
     public ResponseEntity<Void> realizar(@PathVariable Long id) {
@@ -114,7 +114,7 @@ public class TestDriveController {
         return ResponseEntity.noContent().build();
     }
 
-    // IDENTIFICAR USUARIO AUTENTICADO PELO JWT
+    // identificar usuario jwt
 
     private Long obterUsuarioId(Jwt jwt) {
 
