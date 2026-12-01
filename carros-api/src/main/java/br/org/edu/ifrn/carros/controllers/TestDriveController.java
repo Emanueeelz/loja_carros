@@ -7,6 +7,7 @@ import br.org.edu.ifrn.carros.services.TestDriveService;
 
 import jakarta.validation.Valid;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -25,6 +27,18 @@ public class TestDriveController {
 
     public TestDriveController(TestDriveService service) {
         this.service = service;
+    }
+
+    // consultar horarios disponiveis
+
+    @GetMapping("/disponibilidade")
+    public List<String> consultarDisponibilidade(
+            @RequestParam Long carroId,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate data) {
+
+        return service.consultarDisponibilidade(carroId, data);
     }
 
     // admin - listar
@@ -92,14 +106,21 @@ public class TestDriveController {
         );
     }
 
-    // cancelar
+    // cliente e admin - cancelar
 
     @PatchMapping("/{id}/cancelar")
     public ResponseEntity<Void> cancelar(
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt) {
 
-        service.cancelar(id, obterUsuarioId(jwt));
+        boolean administrador =
+                "ADMIN".equals(jwt.getClaimAsString("perfil"));
+
+        if (administrador) {
+            service.cancelarComoAdmin(id);
+        } else {
+            service.cancelar(id, obterUsuarioId(jwt));
+        }
 
         return ResponseEntity.noContent().build();
     }

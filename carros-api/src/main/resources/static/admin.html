@@ -3,14 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Painel Administrativo | GARAGEM</title>
+
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
+
 <header>
     <nav class="container">
         <a href="/" class="logo">GARAGEM<span>.</span></a>
+
         <div class="nav-acoes">
             <a href="/" class="menu-link">Voltar à loja</a>
             <button type="button" id="botao-sair">Sair</button>
@@ -19,112 +23,344 @@
 </header>
 
 <main class="container admin-area">
+
+    <!-- titulo -->
     <div class="admin-topo">
         <div>
             <p class="destaque">GERENCIAMENTO</p>
             <h1>Painel administrativo</h1>
-            <p>Gerencie os veículos cadastrados na GARAGEM.</p>
+            <p>
+                Gerencie os veículos e os agendamentos
+                de test-drive da GARAGEM.
+            </p>
         </div>
     </div>
 
-    <p id="aviso-acesso" class="aviso-acesso" hidden></p>
+    <!-- acesso -->
+    <p id="aviso-acesso"
+       class="aviso-acesso"
+       hidden></p>
 
     <div id="painel-admin" hidden>
-        <p id="mensagem-admin" class="mensagem-admin" role="status" aria-live="polite"></p>
 
-        <div class="admin-lista-topo">
-            <div>
-                <h2>Veículos cadastrados</h2>
-                <p id="total-carros">Carregando...</p>
+        <p id="mensagem-admin"
+           class="mensagem-admin"
+           role="status"
+           aria-live="polite"></p>
+
+        <!-- gerenciamento de veiculos -->
+        <section class="admin-veiculos">
+
+            <div class="admin-lista-topo">
+                <div>
+                    <h2>Veículos cadastrados</h2>
+                    <p id="total-carros">Carregando...</p>
+                </div>
+
+                <div class="admin-topo-acoes">
+                    <button
+                            type="button"
+                            id="atualizar-lista"
+                            class="botao-secundario">
+                        Atualizar
+                    </button>
+
+                    <button
+                            type="button"
+                            id="novo-carro"
+                            class="botao-admin">
+                        + Novo veículo
+                    </button>
+                </div>
             </div>
-            <div class="admin-topo-acoes">
-                <button type="button" id="atualizar-lista" class="botao-secundario">Atualizar</button>
-                <button type="button" id="novo-carro" class="botao-admin">+ Novo veículo</button>
+
+            <div id="lista-admin"
+                 aria-live="polite">
+                Carregando veículos...
             </div>
-        </div>
-        <div id="lista-admin" aria-live="polite">Carregando veículos...</div>
+
+        </section>
+
+        <!-- gerenciamento de agendamentos -->
+        <section class="admin-test-drives"
+                 id="secao-test-drives-admin">
+
+            <div class="admin-lista-topo">
+                <div>
+                    <h2>Agendamentos de test-drive</h2>
+                    <p>
+                        Consulte e gerencie os test-drives
+                        agendados pelos clientes.
+                    </p>
+                </div>
+
+                <div class="admin-topo-acoes">
+                    <button
+                            type="button"
+                            id="atualizar-test-drives"
+                            class="botao-secundario">
+                        Atualizar
+                    </button>
+                </div>
+            </div>
+
+            <!-- filtros -->
+            <form id="filtros-test-drives-admin"
+                  class="admin-filtros-agendamentos">
+
+                <label for="filtro-data-test-drive">
+                    Data
+
+                    <input
+                            type="date"
+                            id="filtro-data-test-drive">
+                </label>
+
+                <label for="filtro-carro-test-drive">
+                    Veículo
+
+                    <select id="filtro-carro-test-drive">
+                        <option value="">
+                            Todos os veículos
+                        </option>
+                    </select>
+                </label>
+
+                <button
+                        type="reset"
+                        class="botao-secundario">
+                    Limpar filtros
+                </button>
+
+            </form>
+
+            <!-- mensagens -->
+            <p id="mensagem-test-drives-admin"
+               class="mensagem-admin"
+               role="status"
+               aria-live="polite"></p>
+
+            <!-- lista de agendamentos -->
+            <div id="lista-test-drives-admin"
+                 aria-live="polite">
+                Carregando agendamentos...
+            </div>
+
+        </section>
+
     </div>
 </main>
 
-<!-- Usamos o dialog nativo do navegador, sem dependências externas. -->
-<dialog id="modal-carro" class="modal-carro" aria-labelledby="titulo-form">
+<!-- janela de veiculos -->
+<dialog id="modal-carro"
+        class="modal-carro"
+        aria-labelledby="titulo-form">
+
     <div class="modal-topo">
         <div>
             <p class="destaque">GARAGEM · ADMINISTRAÇÃO</p>
             <h2 id="titulo-form">Cadastrar veículo</h2>
         </div>
-        <button type="button" id="fechar-modal" class="modal-fechar" aria-label="Fechar janela">×</button>
+
+        <button
+                type="button"
+                id="fechar-modal"
+                class="modal-fechar"
+                aria-label="Fechar janela">
+            &times;
+        </button>
     </div>
 
     <form id="form-carro">
+
+        <!-- dados do veiculo -->
         <div class="admin-campos">
-            <label>Marca
-                <input type="text" name="marca" maxlength="80" required>
+
+            <label>
+                Marca
+                <input
+                        type="text"
+                        name="marca"
+                        maxlength="80"
+                        required>
             </label>
-            <label>Modelo
-                <input type="text" name="modelo" maxlength="120" required>
+
+            <label>
+                Modelo
+                <input
+                        type="text"
+                        name="modelo"
+                        maxlength="120"
+                        required>
             </label>
-            <label>Ano de fabricação
-                <input type="number" name="anoFabricacao" min="1886" max="2100" required>
+
+            <label>
+                Ano de fabricação
+                <input
+                        type="number"
+                        name="anoFabricacao"
+                        min="1886"
+                        max="2100"
+                        required>
             </label>
-            <label>Ano do modelo
-                <input type="number" name="anoModelo" min="1886" max="2100" required>
+
+            <label>
+                Ano do modelo
+                <input
+                        type="number"
+                        name="anoModelo"
+                        min="1886"
+                        max="2100"
+                        required>
             </label>
-            <label>Cor
-                <input type="text" name="cor" maxlength="60" required>
+
+            <label>
+                Cor
+                <input
+                        type="text"
+                        name="cor"
+                        maxlength="60"
+                        required>
             </label>
-            <label>Quilometragem
-                <input type="number" name="quilometragem" min="0" required>
+
+            <label>
+                Quilometragem
+                <input
+                        type="number"
+                        name="quilometragem"
+                        min="0"
+                        required>
             </label>
-            <label>Combustível
-                <input type="text" name="combustivel" maxlength="40" required>
+
+            <label>
+                Combustível
+                <input
+                        type="text"
+                        name="combustivel"
+                        maxlength="40"
+                        required>
             </label>
-            <label>Transmissão
-                <input type="text" name="transmissao" maxlength="40" required>
+
+            <label>
+                Transmissão
+                <input
+                        type="text"
+                        name="transmissao"
+                        maxlength="40"
+                        required>
             </label>
-            <label>Preço (R$)
-                <input type="number" name="preco" min="0.01" step="0.01" required>
+
+            <label>
+                Preço (R$)
+                <input
+                        type="number"
+                        name="preco"
+                        min="0.01"
+                        step="0.01"
+                        required>
             </label>
-            <label>Situação
+
+            <label>
+                Situação
                 <select name="situacao" required>
-                    <option value="DISPONIVEL">Disponível</option>
-                    <option value="VENDIDO">Vendido</option>
-                    <option value="INATIVO">Inativo</option>
+                    <option value="DISPONIVEL">
+                        Disponível
+                    </option>
+                    <option value="VENDIDO">
+                        Vendido
+                    </option>
+                    <option value="INATIVO">
+                        Inativo
+                    </option>
                 </select>
             </label>
-            <label class="campo-largo">Descrição
-                <textarea name="descricao" rows="3" maxlength="2000" required></textarea>
+
+            <label class="campo-largo">
+                Descrição
+                <textarea
+                        name="descricao"
+                        rows="3"
+                        maxlength="2000"
+                        required></textarea>
             </label>
+
         </div>
 
+        <!-- galeria -->
         <div class="admin-galeria">
+
             <div class="admin-galeria-titulo">
                 <h3>Fotografias</h3>
-                <span id="contador-fotos">0 de 5 fotos</span>
+                <span id="contador-fotos">
+                    0 de 5 fotos
+                </span>
             </div>
-            <p>Veja as imagens, escolha a capa ou remova fotos. Para salvar uma nova galeria, são necessárias de 3 a 5 fotos.</p>
-            <div id="lista-fotos-modal" class="admin-miniaturas" aria-live="polite"></div>
+
+            <p>
+                Veja as imagens, escolha a capa ou remova fotos.
+                Para salvar uma nova galeria, são necessárias
+                de 3 a 5 fotos.
+            </p>
+
+            <div id="lista-fotos-modal"
+                 class="admin-miniaturas"
+                 aria-live="polite"></div>
+
             <label class="admin-upload">
                 Adicionar fotografias
-                <input type="file" name="fotos" accept="image/jpeg,image/png,image/webp" multiple>
+
+                <input
+                        type="file"
+                        name="fotos"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple>
             </label>
-            <small>Até 5 MB por fotografia. Carros antigos com uma foto continuam funcionando enquanto a galeria não for alterada.</small>
+
+            <small>
+                Até 5 MB por fotografia. Carros antigos com
+                uma foto continuam funcionando enquanto
+                a galeria não for alterada.
+            </small>
+
         </div>
 
-        <p id="mensagem-form" class="mensagem-admin" role="status" aria-live="polite"></p>
+        <!-- mensagens -->
+        <p id="mensagem-form"
+           class="mensagem-admin"
+           role="status"
+           aria-live="polite"></p>
+
+        <!-- acoes -->
         <div class="admin-acoes">
-            <button type="button" id="cancelar-edicao" class="botao-secundario">Cancelar</button>
-            <button type="submit" id="salvar-carro" class="botao-admin">Cadastrar veículo</button>
+
+            <button
+                    type="button"
+                    id="cancelar-edicao"
+                    class="botao-secundario">
+                Cancelar
+            </button>
+
+            <button
+                    type="submit"
+                    id="salvar-carro"
+                    class="botao-admin">
+                Cadastrar veículo
+            </button>
+
         </div>
+
     </form>
 </dialog>
 
 <footer>
     <div class="container">
         <p>GARAGEM — Administração</p>
-        <p>Gerenciamento de veículos</p>
+        <p>Gerenciamento de veículos e agendamentos</p>
     </div>
 </footer>
+
+<!-- gerenciamento de veiculos -->
 <script src="/js/admin.js"></script>
+
 </body>
 </html>

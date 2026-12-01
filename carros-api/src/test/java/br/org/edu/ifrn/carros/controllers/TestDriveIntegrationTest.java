@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -310,4 +311,67 @@ class TestDriveIntegrationTest {
                 testDriveRepository.existsById(agendamento.getId())
         );
     }
+
+    // teste 6 - cancelamento libera horario
+
+    @Test
+    void cancelamentoDeveLiberarHorario() throws Exception {
+
+        LocalDateTime horario = proximaSegunda();
+
+        TestDrive agendamento = testDriveRepository.save(
+                new TestDrive(
+                        carro.getId(),
+                        cliente1.getId(),
+                        horario
+                )
+        );
+
+        String token = gerarToken(cliente1.getId(), "CLIENTE");
+
+        // horario inicialmente ocupado
+
+        String antes = mockMvc.perform(
+                        get("/test-drives/disponibilidade")
+                                .param("carroId", carro.getId().toString())
+                                .param("data", horario.toLocalDate().toString())
+                )
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertFalse(antes.contains("\"14:00\""));
+
+        // cancelar agendamento
+
+        mockMvc.perform(
+                        patch("/test-drives/{id}/cancelar", agendamento.getId())
+                                .header("Authorization", "Bearer " + token)
+                )
+                .andExpect(status().isNoContent());
+
+        // verificar status no banco
+
+        TestDrive salvo = testDriveRepository
+                .findById(agendamento.getId())
+                .orElseThrow();
+
+        assertEquals(StatusTestDrive.CANCELADO, salvo.getStatus());
+
+        // horario deve estar disponivel novamente
+
+        String depois = mockMvc.perform(
+                        get("/test-drives/disponibilidade")
+                                .param("carroId", carro.getId().toString())
+                                .param("data", horario.toLocalDate().toString())
+                )
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertTrue(depois.contains("\"14:00\""));
+    }
+
 }

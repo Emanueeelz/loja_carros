@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Meus Agendamentos | GARAGEM</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header>
+    <nav class="container">
+        <a href="/" class="logo">GARAGEM<span>.</span></a>
+
+        <div class="nav-acoes">
+            <a href="/#catalogo" class="menu-link">
+                Ver veículos
+            </a>
+
+            <a href="/agendamentos.html"
+               class="menu-link"
+               id="link-agendamentos">
+                Meus agendamentos
+            </a>
+
+            <a href="/login.html"
+               class="menu-link"
+               id="link-entrar">
+                Entrar
+            </a>
+
+            <a href="/cadastro.html"
+               class="menu-link"
+               id="link-cadastro">
+                Criar conta
+            </a>
+
+            <a href="/admin.html"
+               class="menu-link"
+               id="link-admin"
+               hidden>
+                Painel
+            </a>
+
+            <button
+                    type="button"
+                    id="botao-sair"
+                    hidden>
+                Sair
+            </button>
+        </div>
+    </nav>
+</header>
+
+<main class="container pagina-agendamentos">
+
+    <a href="/#catalogo" class="link-voltar">
+        ← Voltar ao catálogo
+    </a>
+
+    <!-- titulo -->
+    <section class="agendamentos-topo">
+        <p class="destaque">SUA GARAGEM</p>
+        <h1>Meus agendamentos</h1>
+
+        <p>
+            Acompanhe seus test-drives e consulte
+            as datas e os horários reservados.
+        </p>
+    </section>
+
+    <!-- mensagens -->
+    <p id="mensagem-agendamentos"
+       role="status"
+       aria-live="polite">
+        Carregando agendamentos...
+    </p>
+
+    <!-- lista -->
+    <section id="lista-agendamentos"
+             class="lista-agendamentos"
+             aria-label="Meus test-drives">
+    </section>
+
+</main>
+
+<footer>
+    <div class="container">
+        <p>GARAGEM</p>
+        <p>Encontre seu próximo carro.</p>
+    </div>
+</footer>
+
+<script src="/js/auth.js"></script>
+<script src="/js/agendamentos.js"></script>
+
+</body>
+</html>

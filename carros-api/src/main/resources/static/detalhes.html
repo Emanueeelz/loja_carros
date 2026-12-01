@@ -29,11 +29,13 @@
     <p id="mensagem-detalhes" role="status">Carregando veículo...</p>
 
     <div id="conteudo-detalhes" class="conteudo-detalhes" hidden>
+
+        <!-- detalhes do veiculo -->
         <section class="detalhes-topo">
             <div class="coluna-imagem">
                 <div id="imagem-detalhes" class="imagem-detalhes"></div>
 
-                <!-- Miniaturas aparecem automaticamente se houver várias fotos. -->
+                <!-- galeria de fotos -->
                 <div id="galeria-miniaturas"
                      class="galeria-miniaturas"
                      aria-label="Fotografias do veículo"
@@ -79,12 +81,106 @@
             </div>
         </section>
 
+        <!-- descricao -->
         <section class="descricao-detalhes">
             <h2>Sobre o veículo</h2>
             <p id="carro-descricao"></p>
         </section>
+
+        <!-- agendamento -->
+        <section class="agendamento-detalhes"
+                 id="secao-agendamento"
+                 hidden>
+
+            <h2>Gostou deste veículo?</h2>
+
+            <p>
+                Agende um test-drive e conheça o veículo
+                pessoalmente antes de tomar sua decisão.
+            </p>
+
+            <button
+                    type="button"
+                    class="botao"
+                    id="abrir-test-drive">
+                Agendar test-drive
+            </button>
+        </section>
+
     </div>
 </main>
+
+<!-- janela de agendamento -->
+<dialog id="modal-test-drive"
+        class="modal-test-drive"
+        aria-labelledby="titulo-test-drive">
+
+    <div class="modal-conteudo">
+
+        <!-- fechar janela -->
+        <button
+                type="button"
+                id="fechar-test-drive"
+                class="modal-fechar"
+                aria-label="Fechar janela">
+            &times;
+        </button>
+
+        <p class="destaque">AGENDE SUA VISITA</p>
+        <h2 id="titulo-test-drive">Agendar test-drive</h2>
+
+        <!-- veiculo selecionado -->
+        <p id="resumo-veiculo-test-drive"></p>
+
+        <p class="informacao-test-drive">
+            Duração: 30 minutos
+        </p>
+
+        <form id="form-test-drive">
+
+            <!-- data -->
+            <label for="data-test-drive">
+                Escolha uma data
+            </label>
+
+            <input
+                    type="date"
+                    id="data-test-drive"
+                    required>
+
+            <!-- horarios -->
+            <label id="label-horarios-test-drive">
+                Horários disponíveis
+            </label>
+
+            <div
+                    id="horarios-test-drive"
+                    class="horarios-test-drive"
+                    role="group"
+                    aria-labelledby="label-horarios-test-drive">
+            </div>
+
+            <input
+                    type="hidden"
+                    id="horario-test-drive">
+
+            <!-- mensagem -->
+            <p id="mensagem-test-drive"
+               role="status"
+               aria-live="polite"></p>
+
+            <!-- confirmacao -->
+            <button
+                    type="submit"
+                    class="botao"
+                    id="confirmar-test-drive">
+                Confirmar agendamento
+            </button>
+
+        </form>
+
+    </div>
+</dialog>
 
 <footer>
     <div class="container">
@@ -95,5 +191,6 @@
 
 <script src="/js/detalhes.js"></script>
 <script src="/js/auth.js"></script>
+
 </body>
 </html>

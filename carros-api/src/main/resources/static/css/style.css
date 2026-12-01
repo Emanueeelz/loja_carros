@@ -1,4 +1,4 @@
-/* configurações gerais */
+/* geral */
 
 * {
     margin: 0;
@@ -46,7 +46,9 @@ nav {
     text-decoration: none;
 }
 
-.logo span {
+.logo span,
+.menu-link:hover,
+#botao-sair:hover {
     color: #d6aa65;
 }
 
@@ -60,43 +62,27 @@ nav {
     display: none;
 }
 
-.menu-link {
+.menu-link,
+#botao-sair {
     color: #eeeeee;
-    text-decoration: none;
+    font-family: inherit;
     font-size: 14px;
+    text-decoration: none;
     white-space: nowrap;
     transition: color 0.2s;
-}
-
-.menu-link:hover {
-    color: #d6aa65;
 }
 
 #botao-sair {
     background: transparent;
     border: none;
-    color: #eeeeee;
-    font-family: inherit;
-    font-size: 14px;
     cursor: pointer;
-    transition: color 0.2s;
 }
 
-#botao-sair:hover {
-    color: #d6aa65;
-}
-
-/* página inicial */
+/* inicio */
 
 .hero {
     padding: 130px 0;
-    background:
-            radial-gradient(
-                    ellipse at 85% 45%,
-                    #333c43,
-                    transparent 55%
-            ),
-            #15191e;
+    background: radial-gradient(ellipse at 85% 45%, #333c43, transparent 55%), #15191e;
 }
 
 .destaque {
@@ -116,9 +102,9 @@ nav {
 
 .descricao {
     max-width: 560px;
+    margin: 25px 0 35px;
     color: #aeb2b8;
     font-size: 17px;
-    margin: 25px 0 35px;
 }
 
 .botao {
@@ -126,10 +112,13 @@ nav {
     padding: 15px 28px;
     background: #d6aa65;
     color: #101317;
+    border: none;
+    border-radius: 5px;
+    font-family: inherit;
     font-size: 14px;
     font-weight: bold;
     text-decoration: none;
-    border-radius: 5px;
+    cursor: pointer;
     transition: background 0.2s, transform 0.2s;
 }
 
@@ -138,7 +127,7 @@ nav {
     transform: translateY(-2px);
 }
 
-/* catálogo */
+/* catalogo */
 
 .catalogo {
     padding: 80px 0 100px;
@@ -164,7 +153,7 @@ nav {
     font-size: 14px;
 }
 
-/* filtros de pesquisa */
+/* filtros */
 
 #filtros {
     display: flex;
@@ -182,18 +171,18 @@ nav {
     min-width: 150px;
     padding: 14px;
     background: #101317;
+    color: #ffffff;
     border: 1px solid #30363d;
     border-radius: 5px;
-    color: #ffffff;
     font-size: 14px;
-    transition: border-color 0.2s;
 }
 
 #filtros input::placeholder {
     color: #90969e;
 }
 
-#filtros input:focus {
+#filtros input:focus,
+#data-test-drive:focus {
     outline: none;
     border-color: #d6aa65;
 }
@@ -205,7 +194,6 @@ nav {
     font-size: 14px;
     font-weight: bold;
     cursor: pointer;
-    transition: background 0.2s;
 }
 
 .botao-buscar {
@@ -226,14 +214,11 @@ nav {
     background: #444b54;
 }
 
-/* cards do catálogo */
+/* cards */
 
 #lista-carros {
     display: grid;
-    grid-template-columns: repeat(
-        auto-fit,
-        minmax(260px, 1fr)
-    );
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 25px;
     color: #aeb2b8;
 }
@@ -255,7 +240,11 @@ nav {
     border-color: #d6aa65;
 }
 
-.card-carro:focus-visible {
+.card-carro:focus-visible,
+.galeria-miniaturas .miniatura-botao:focus-visible,
+.horario-botao:focus-visible,
+.modal-fechar:focus-visible,
+.botao:focus-visible {
     outline: 2px solid #d6aa65;
     outline-offset: 3px;
 }
@@ -269,8 +258,8 @@ nav {
 
 .sem-foto {
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
     width: 100%;
     height: 210px;
     background: #252b32;
@@ -306,13 +295,12 @@ nav {
     padding: 20px 0;
 }
 
-
-/* página de detalhes */
+/* detalhes */
 
 .pagina-detalhes {
+    min-height: 75vh;
     padding-top: 35px;
     padding-bottom: 80px;
-    min-height: 75vh;
 }
 
 .link-voltar {
@@ -338,11 +326,11 @@ nav {
     gap: 25px;
 }
 
-.conteudo-detalhes[hidden] {
+.conteudo-detalhes[hidden],
+.galeria-miniaturas[hidden],
+.agendamento-detalhes[hidden] {
     display: none;
 }
-
-/* parte superior */
 
 .detalhes-topo {
     display: grid;
@@ -351,19 +339,17 @@ nav {
     align-items: start;
 }
 
-/* imagem */
-
-.coluna-imagem {
+.coluna-imagem,
+.coluna-informacoes {
     min-width: 0;
 }
 
-.detalhes-topo .imagem-detalhes {
+.imagem-detalhes {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 0;
     aspect-ratio: 4 / 3;
     background: #1b2026;
     border: 1px solid #30363d;
@@ -371,7 +357,7 @@ nav {
     overflow: hidden;
 }
 
-.detalhes-topo .imagem-detalhes img {
+.imagem-detalhes img {
     position: absolute;
     inset: 0;
     display: block;
@@ -394,10 +380,6 @@ nav {
     margin-top: 12px;
 }
 
-.galeria-miniaturas[hidden] {
-    display: none;
-}
-
 .galeria-miniaturas .miniatura-botao {
     display: block;
     width: 100%;
@@ -407,17 +389,11 @@ nav {
     border-radius: 8px;
     overflow: hidden;
     cursor: pointer;
-    transition: border-color 0.2s;
 }
 
 .galeria-miniaturas .miniatura-botao:hover,
 .galeria-miniaturas .miniatura-botao.ativa {
     border-color: #d6aa65;
-}
-
-.galeria-miniaturas .miniatura-botao:focus-visible {
-    outline: 2px solid #d6aa65;
-    outline-offset: 3px;
 }
 
 .galeria-miniaturas img {
@@ -427,11 +403,7 @@ nav {
     object-fit: cover;
 }
 
-/* informações */
-
-.coluna-informacoes {
-    min-width: 0;
-}
+/* informacoes */
 
 .coluna-informacoes .destaque {
     margin-bottom: 10px;
@@ -453,8 +425,8 @@ nav {
     display: block;
     color: #d6aa65;
     font-size: 31px;
-    margin-bottom: 23px;
     line-height: 1.2;
+    margin-bottom: 23px;
 }
 
 .coluna-informacoes h2,
@@ -463,8 +435,6 @@ nav {
     font-size: 20px;
     margin-bottom: 14px;
 }
-
-/* especificações */
 
 .especificacoes {
     display: grid;
@@ -493,8 +463,6 @@ nav {
     overflow-wrap: anywhere;
 }
 
-/* descrição */
-
 .descricao-detalhes {
     width: 100%;
     padding: 24px 28px;
@@ -511,7 +479,190 @@ nav {
     overflow-wrap: anywhere;
 }
 
-/* rodapé */
+/* agendamento */
+
+.agendamento-detalhes {
+    padding: 30px;
+    background: #1b2026;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.agendamento-detalhes h2 {
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.agendamento-detalhes p {
+    color: #aeb2b8;
+    font-size: 15px;
+    margin-bottom: 22px;
+}
+
+/* janela de agendamento */
+
+.modal-test-drive {
+    width: min(92%, 520px);
+    max-height: 90vh;
+    max-height: 90dvh;
+    margin: auto;
+    padding: 0;
+    background: #1b2026;
+    color: #ffffff;
+    border: 1px solid #3a414a;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px #00000080;
+    overflow-y: auto;
+}
+
+.modal-test-drive::backdrop {
+    background: #000000b3;
+    backdrop-filter: blur(4px);
+}
+
+.modal-conteudo {
+    position: relative;
+    padding: 32px;
+}
+
+.modal-conteudo .destaque {
+    margin-bottom: 8px;
+}
+
+.modal-conteudo h2 {
+    font-size: 27px;
+    line-height: 1.2;
+    margin-bottom: 20px;
+}
+
+.modal-fechar {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    width: 34px;
+    height: 34px;
+    background: #30363d;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modal-fechar:hover {
+    background: #444b54;
+}
+
+#resumo-veiculo-test-drive {
+    padding: 15px;
+    margin-bottom: 12px;
+    background: #101317;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.informacao-test-drive {
+    color: #aeb2b8;
+    font-size: 13px;
+    margin-bottom: 24px;
+}
+
+/* formulario de agendamento */
+
+#form-test-drive {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#form-test-drive label {
+    color: #eeeeee;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#data-test-drive {
+    width: 100%;
+    padding: 14px;
+    margin-bottom: 10px;
+    background: #101317;
+    color: #ffffff;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    color-scheme: dark;
+}
+
+.horarios-test-drive {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    min-height: 42px;
+    margin-bottom: 10px;
+}
+
+.horario-botao {
+    padding: 11px 6px;
+    background: #252b32;
+    color: #ffffff;
+    border: 1px solid #3a414a;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.horario-botao:hover {
+    border-color: #d6aa65;
+}
+
+.horario-botao.selecionado {
+    background: #d6aa65;
+    color: #101317;
+    border-color: #d6aa65;
+    font-weight: bold;
+}
+
+.horario-botao:disabled,
+#confirmar-test-drive:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+#mensagem-test-drive {
+    color: #aeb2b8;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#mensagem-test-drive:empty {
+    display: none;
+}
+
+#mensagem-test-drive.erro {
+    color: #ff9696;
+}
+
+#mensagem-test-drive.sucesso {
+    color: #9bd5a4;
+}
+
+#confirmar-test-drive {
+    width: 100%;
+    margin-top: 8px;
+}
+
+#confirmar-test-drive:disabled:hover {
+    transform: none;
+}
+
+/* rodape */
 
 footer {
     border-top: 1px solid #292d32;
@@ -529,28 +680,9 @@ footer p {
     font-size: 13px;
 }
 
-/* tablets */
+/* telas menores */
 
-@media (max-width: 800px) {
-    .catalogo-topo {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .catalogo-descricao {
-        max-width: 100%;
-    }
-
-    /* detalhes: foto acima das informações no tablet */
-    .detalhes-topo {
-        grid-template-columns: 1fr;
-        gap: 25px;
-    }
-}
-
-/* celulares */
-
-@media (max-width: 600px) {
+@media (max-width: 760px) {
     nav {
         flex-wrap: wrap;
         gap: 15px;
@@ -587,6 +719,15 @@ footer p {
         padding: 60px 0;
     }
 
+    .catalogo-topo {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .catalogo-descricao {
+        max-width: 100%;
+    }
+
     .catalogo h2 {
         font-size: 28px;
     }
@@ -596,33 +737,23 @@ footer p {
         padding: 16px;
     }
 
-    #filtros input {
-        width: 100%;
-        flex: auto;
-    }
-
+    #filtros input,
     #filtros button {
         width: 100%;
     }
 
-    #lista-carros {
+    #filtros input {
+        flex: auto;
+    }
+
+    #lista-carros,
+    .detalhes-topo {
         grid-template-columns: 1fr;
     }
 
-    footer .container {
-        flex-direction: column;
-        text-align: center;
-    }
-}
-
-@media (max-width: 500px) {
     .pagina-detalhes {
         padding-top: 30px;
         padding-bottom: 60px;
-    }
-
-    .conteudo-detalhes {
-        gap: 22px;
     }
 
     .detalhes-topo {
@@ -644,4 +775,188 @@ footer p {
     .descricao-detalhes {
         padding: 20px;
     }
+
+    .agendamento-detalhes {
+        padding: 24px 18px;
+    }
+
+    .agendamento-detalhes h2 {
+        font-size: 21px;
+    }
+
+    .modal-conteudo {
+        padding: 26px 20px;
+    }
+
+    .modal-conteudo h2 {
+        font-size: 23px;
+        padding-right: 20px;
+    }
+
+    .horarios-test-drive {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    footer .container {
+        flex-direction: column;
+        text-align: center;
+    }
 }
+
+/* pagina de agendamentos */
+
+.pagina-agendamentos {
+    min-height: 75vh;
+    padding-top: 35px;
+    padding-bottom: 80px;
+}
+
+.agendamentos-topo {
+    margin-bottom: 34px;
+}
+
+.agendamentos-topo .destaque {
+    margin-bottom: 10px;
+}
+
+.agendamentos-topo h1 {
+    margin-bottom: 10px;
+    font-size: clamp(28px, 4vw, 38px);
+    line-height: 1.2;
+}
+
+.agendamentos-topo > p:last-child {
+    color: #aeb2b8;
+    font-size: 15px;
+}
+
+#mensagem-agendamentos {
+    margin-bottom: 18px;
+    color: #aeb2b8;
+    font-size: 14px;
+}
+
+#mensagem-agendamentos:empty {
+    display: none;
+}
+
+#mensagem-agendamentos a {
+    color: #d6aa65;
+    font-weight: bold;
+}
+
+#mensagem-agendamentos.erro {
+    color: #ff9696;
+}
+
+#mensagem-agendamentos.sucesso {
+    color: #9bd5a4;
+}
+
+/* cartoes de agendamento */
+
+.lista-agendamentos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: 20px;
+}
+
+.card-agendamento {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 26px;
+    background: #1b2026;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+}
+
+.agendamento-cabecalho {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.agendamento-cabecalho h2 {
+    min-width: 0;
+    color: #ffffff;
+    font-size: 20px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+/* situacao */
+
+.status-agendamento {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+
+.status-agendamento.confirmado {
+    background: #263d31;
+    color: #a7e0b7;
+}
+
+.status-agendamento.cancelado {
+    background: #483033;
+    color: #ffb2b2;
+}
+
+.status-agendamento.realizado {
+    background: #303c4d;
+    color: #b7d5ff;
+}
+
+/* informacoes */
+
+.agendamento-informacoes {
+    display: grid;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid #30363d;
+}
+
+.agendamento-informacoes p {
+    color: #cbd0d6;
+    font-size: 14px;
+}
+
+/* cancelamento */
+
+.botao-cancelar-agendamento {
+    margin-top: auto;
+    padding: 12px 16px;
+    background: transparent;
+    border: 1px solid #d6aa65;
+    border-radius: 5px;
+    color: #d6aa65;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.botao-cancelar-agendamento:hover {
+    background: #d6aa65;
+    color: #101317;
+}
+
+.botao-cancelar-agendamento:focus-visible {
+    outline: 2px solid #d6aa65;
+    outline-offset: 3px;
+}
+
+.botao-cancelar-agendamento:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+

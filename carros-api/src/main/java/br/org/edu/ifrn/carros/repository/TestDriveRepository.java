@@ -12,7 +12,7 @@ import java.util.List;
 
 public interface TestDriveRepository extends JpaRepository<TestDrive, Long> {
 
-    // verifica se existe conflito de horario para o mesmo veiculo.
+    // verifica conflitos entre agendamentos
     @Query("""
             SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END
             FROM TestDrive t
@@ -30,6 +30,22 @@ public interface TestDriveRepository extends JpaRepository<TestDrive, Long> {
             @Param("ignorarId") Long ignorarId
     );
 
-    // lista os agendamentos de um cliente, do mais recente ao mais antigo.
+    // lista agendamentos de um cliente
     List<TestDrive> findByUsuarioIdOrderByDataHoraDesc(Long usuarioId);
+
+    // consulta horarios reservados de um veiculo em determinada data
+    @Query("""
+            SELECT t FROM TestDrive t
+            WHERE t.carroId = :carroId
+              AND t.status = :status
+              AND t.dataHora >= :inicio
+              AND t.dataHora < :fim
+            ORDER BY t.dataHora ASC
+            """)
+    List<TestDrive> listarReservasDoDia(
+            @Param("carroId") Long carroId,
+            @Param("status") StatusTestDrive status,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim
+    );
 }

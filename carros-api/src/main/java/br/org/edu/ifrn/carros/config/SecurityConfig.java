@@ -1,6 +1,7 @@
 package br.org.edu.ifrn.carros.config;
 
 import jakarta.servlet.DispatcherType;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -48,6 +49,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/", "/index.html", "/detalhes.html",
                                 "/login.html", "/cadastro.html", "/admin.html",
+                                "/agendamentos.html",
                                 "/css/**", "/js/**").permitAll()
 
                         // login e cadastro
@@ -60,6 +62,11 @@ public class SecurityConfig {
                                 "/carros/*/fotos/*").permitAll()
 
                         // test-drive
+
+                        // consulta publica de horarios
+                        .requestMatchers(HttpMethod.GET,
+                                "/test-drives/disponibilidade")
+                        .permitAll()
 
                         // admin - lista agendamentos
                         .requestMatchers(HttpMethod.GET, "/test-drives")
@@ -82,12 +89,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/test-drives/*")
                         .hasRole("CLIENTE")
 
-                        // cliente - cancela seus agendamentos
+                        // cliente e admin - cancelar
                         .requestMatchers(HttpMethod.PATCH,
                                 "/test-drives/*/cancelar")
-                        .hasRole("CLIENTE")
+                        .hasAnyRole("ADMIN", "CLIENTE")
 
-                        // addmin - concluir tes-drive
+                        // admin - concluir test-drive
                         .requestMatchers(HttpMethod.PATCH,
                                 "/test-drives/*/realizar")
                         .hasRole("ADMIN")

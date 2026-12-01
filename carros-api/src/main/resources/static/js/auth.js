@@ -1,6 +1,7 @@
 const CHAVE_TOKEN = "garagem_token";
 
-// Exibe mensagens de login e cadastro
+// mensagens de login e cadastro
+
 function mostrarMensagem(texto, tipo = "erro") {
     const mensagem = document.getElementById("mensagem-auth");
 
@@ -10,7 +11,8 @@ function mostrarMensagem(texto, tipo = "erro") {
     mensagem.className = `mensagem-auth ${tipo}`;
 }
 
-// Lê os dados do JWT
+// dados do jwt
+
 function obterDadosToken(token) {
     if (!token) return null;
 
@@ -21,7 +23,7 @@ function obterDadosToken(token) {
 
         const dados = JSON.parse(atob(parte));
 
-        // Verifica se o token expirou
+        // validar expiracao
         if (!dados.exp || dados.exp <= Date.now() / 1000) {
             return null;
         }
@@ -33,12 +35,13 @@ function obterDadosToken(token) {
     }
 }
 
-// Atualiza o menu conforme a sessão
+// atualizar menu
+
 function atualizarMenu() {
     const token = sessionStorage.getItem(CHAVE_TOKEN);
     const dados = obterDadosToken(token);
 
-    // Remove tokens inválidos ou expirados
+    // remover token invalido
     if (token && !dados) {
         sessionStorage.removeItem(CHAVE_TOKEN);
     }
@@ -46,17 +49,20 @@ function atualizarMenu() {
     const entrar = document.getElementById("link-entrar");
     const cadastro = document.getElementById("link-cadastro");
     const painel = document.getElementById("link-admin");
+    const agendamentos = document.getElementById("link-agendamentos");
     const sair = document.getElementById("botao-sair");
 
     const conectado = Boolean(dados);
     const administrador = dados?.perfil === "ADMIN";
+    const cliente = dados?.perfil === "CLIENTE";
 
     if (entrar) entrar.hidden = conectado;
     if (cadastro) cadastro.hidden = conectado;
     if (painel) painel.hidden = !administrador;
+    if (agendamentos) agendamentos.hidden = !cliente;
     if (sair) sair.hidden = !conectado;
 
-    // Encerrar sessão
+    // encerrar sessao
     if (sair) {
         sair.addEventListener("click", () => {
             sessionStorage.removeItem(CHAVE_TOKEN);
@@ -67,7 +73,8 @@ function atualizarMenu() {
 
 atualizarMenu();
 
-// Login
+// login
+
 const formLogin = document.getElementById("form-login");
 
 if (formLogin) {
@@ -114,10 +121,10 @@ if (formLogin) {
                 throw new Error("Token não recebido.");
             }
 
-            // Salva o JWT nesta sessão do navegador
+            // salvar token
             sessionStorage.setItem(CHAVE_TOKEN, dados.token);
 
-            // Retorna à página inicial
+            // retornar ao inicio
             window.location.href = "/";
 
         } catch (erro) {
@@ -133,7 +140,8 @@ if (formLogin) {
     });
 }
 
-// Cadastro
+// cadastro
+
 const formCadastro = document.getElementById("form-cadastro");
 
 if (formCadastro) {
@@ -184,7 +192,7 @@ if (formCadastro) {
                 throw new Error("Erro ao cadastrar usuário.");
             }
 
-            // Cadastro concluído: encaminha para o login
+            // encaminhar para login
             window.location.href = "/login.html?cadastrado=1";
 
         } catch (erro) {
