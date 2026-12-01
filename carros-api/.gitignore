@@ -33,4 +33,8 @@ build/
 .vscode/
 
 ### imagens dos carros ###
-IMG/
+IMG
+
+# dependencias e resultados dos testes frontend
+node_modules/
+coverage/

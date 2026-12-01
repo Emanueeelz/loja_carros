@@ -1,0 +1,12 @@
+{
+  "name": "garagem-frontend-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run src/test/frontend"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4",
+    "jsdom": "^26.1.0"
+  }
+}
