@@ -11,26 +11,35 @@ import java.time.ZoneId;
 @Entity
 @Table(name = "log_operacao")
 public class LogOperacao {
+
     private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
+
     @Id
     @Column(length = 36)
     private String eventoId;
+
     @Column(nullable = false)
     private String acao;
-    // Preservados para manter compatibilidade com os registros do trabalho passado.
+
+    private Long usuarioId;
     private Long carroId;
     private String modelo;
     private Integer ano;
+
     @Column(precision = 12, scale = 2)
     private BigDecimal preco;
-    // Dados comuns a todos os novos modulos.
+
     @Column(length = 50)
     private String modulo;
+
     private Long entidadeId;
+
     @Column(length = 500)
     private String descricao;
+
     @Column(nullable = false)
     private LocalDateTime ocorridoEm;
+
     @Column(nullable = false)
     private LocalDateTime recebidoEm;
 
@@ -39,6 +48,7 @@ public class LogOperacao {
     public LogOperacao(CarroEvento evento) {
         this.eventoId = evento.eventoId();
         this.acao = evento.acao();
+        this.usuarioId = evento.usuarioId();
         this.carroId = evento.carroId();
         this.modelo = evento.modelo();
         this.ano = evento.ano();
@@ -52,6 +62,7 @@ public class LogOperacao {
     public LogOperacao(ModuloEvento evento) {
         this.eventoId = evento.eventoId();
         this.acao = evento.acao();
+        this.usuarioId = evento.usuarioId();
         this.modulo = evento.modulo();
         this.entidadeId = evento.entidadeId();
         this.descricao = evento.descricao();
@@ -59,12 +70,15 @@ public class LogOperacao {
     }
 
     private void registrarHorarios(String ocorridoEm) {
-        this.ocorridoEm = LocalDateTime.ofInstant(Instant.parse(ocorridoEm), BRASILIA);
+        this.ocorridoEm = LocalDateTime.ofInstant(
+                Instant.parse(ocorridoEm), BRASILIA);
+
         this.recebidoEm = LocalDateTime.now(BRASILIA);
     }
 
     public String getEventoId() { return eventoId; }
     public String getAcao() { return acao; }
+    public Long getUsuarioId() { return usuarioId; }
     public Long getCarroId() { return carroId; }
     public String getModelo() { return modelo; }
     public Integer getAno() { return ano; }

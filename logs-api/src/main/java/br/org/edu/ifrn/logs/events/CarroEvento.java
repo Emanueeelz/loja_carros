@@ -9,6 +9,6 @@ public record CarroEvento(
         String modelo,
         Integer ano,
         BigDecimal preco,
-        String ocorridoEm
-) {
-}
+        String ocorridoEm,
+        Long usuarioId
+) {}

@@ -1,29 +1,23 @@
-
 package br.org.edu.ifrn.carros.services;
 
 import br.org.edu.ifrn.carros.dto.LoginRequest;
 import br.org.edu.ifrn.carros.dto.LoginResponse;
+import br.org.edu.ifrn.carros.events.ModuloEvento;
 import br.org.edu.ifrn.carros.model.PerfilUsuario;
 import br.org.edu.ifrn.carros.model.Usuario;
 import br.org.edu.ifrn.carros.repository.UsuarioRepository;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.*;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.time.Duration;
 import java.util.Optional;
 
@@ -43,202 +37,121 @@ class AuthServiceTest {
     @Mock
     private JwtEncoder jwtEncoder;
 
+    @Mock
+    private ApplicationEventPublisher publisher;
+
     @InjectMocks
     private AuthService service;
 
-    // criar usuario de teste com identificador
-
     private Usuario criarUsuarioCliente() {
-
         Usuario usuario = new Usuario(
-                "Cliente Teste",
-                "cliente@teste.local",
-                "hash-da-senha"
-        );
+                "Cliente Teste", "cliente@teste.local", "hash-da-senha");
 
-        ReflectionTestUtils.setField(
-                usuario,
-                "id",
-                1L
-        );
-
+        ReflectionTestUtils.setField(usuario, "id", 1L);
         return usuario;
     }
 
-    // configurar token retornado pelo gerador jwt
-
     private void configurarToken() {
-
         Jwt jwt = mock(Jwt.class);
 
-        when(jwt.getTokenValue())
-                .thenReturn("token-assinado");
-
+        when(jwt.getTokenValue()).thenReturn("token-assinado");
         when(jwtEncoder.encode(any(JwtEncoderParameters.class)))
                 .thenReturn(jwt);
     }
 
-    // teste 1 - realizar login com credenciais validas
+    private void configurarLoginValido() {
+        when(usuarios.findByEmailIgnoreCase("cliente@teste.local"))
+                .thenReturn(Optional.of(criarUsuarioCliente()));
+
+        when(passwordEncoder.matches("SenhaTeste123", "hash-da-senha"))
+                .thenReturn(true);
+
+        configurarToken();
+    }
 
     @Test
     void deveRealizarLoginComCredenciaisValidas() {
+        configurarLoginValido();
 
-        Usuario usuario = criarUsuarioCliente();
-
-        when(usuarios.findByEmailIgnoreCase("cliente@teste.local"))
-                .thenReturn(Optional.of(usuario));
-
-        when(passwordEncoder.matches(
-                "SenhaTeste123",
-                "hash-da-senha"
-        )).thenReturn(true);
-
-        configurarToken();
-
-        LoginRequest request = new LoginRequest(
-                "cliente@teste.local",
-                "SenhaTeste123"
-        );
-
-        LoginResponse resultado = service.login(request);
+        LoginResponse resultado = service.login(
+                new LoginRequest("cliente@teste.local", "SenhaTeste123"));
 
         assertNotNull(resultado);
         assertEquals("token-assinado", resultado.token());
         assertEquals("Bearer", resultado.tipo());
 
-        verify(usuarios).findByEmailIgnoreCase(
-                "cliente@teste.local"
-        );
+        verify(usuarios).findByEmailIgnoreCase("cliente@teste.local");
+        verify(passwordEncoder).matches("SenhaTeste123", "hash-da-senha");
+        verify(jwtEncoder).encode(any(JwtEncoderParameters.class));
 
-        verify(passwordEncoder).matches(
-                "SenhaTeste123",
-                "hash-da-senha"
-        );
+        ArgumentCaptor<ModuloEvento> captor =
+                ArgumentCaptor.forClass(ModuloEvento.class);
 
-        verify(jwtEncoder).encode(
-                any(JwtEncoderParameters.class)
-        );
+        verify(publisher).publishEvent(captor.capture());
+
+        ModuloEvento evento = captor.getValue();
+
+        assertNotNull(evento.eventoId());
+        assertNotNull(evento.ocorridoEm());
+        assertEquals("AUTH", evento.modulo());
+        assertEquals("LOGIN_REALIZADO", evento.acao());
+        assertEquals(1L, evento.entidadeId());
+        assertEquals(1L, evento.usuarioId());
+        assertEquals("Login realizado com sucesso.", evento.descricao());
     }
-
-    // teste 2 - impedir login com usuario inexistente
 
     @Test
     void naoDevePermitirLoginComUsuarioInexistente() {
-
-        when(usuarios.findByEmailIgnoreCase(
-                "inexistente@teste.local"
-        )).thenReturn(Optional.empty());
-
-        LoginRequest request = new LoginRequest(
-                "inexistente@teste.local",
-                "SenhaTeste123"
-        );
+        when(usuarios.findByEmailIgnoreCase("inexistente@teste.local"))
+                .thenReturn(Optional.empty());
 
         ResponseStatusException erro = assertThrows(
                 ResponseStatusException.class,
-                () -> service.login(request)
-        );
+                () -> service.login(new LoginRequest(
+                        "inexistente@teste.local", "SenhaTeste123")));
 
-        assertEquals(
-                HttpStatus.UNAUTHORIZED,
-                erro.getStatusCode()
-        );
-
-        verifyNoInteractions(passwordEncoder, jwtEncoder);
+        assertEquals(HttpStatus.UNAUTHORIZED, erro.getStatusCode());
+        verifyNoInteractions(passwordEncoder, jwtEncoder, publisher);
     }
-
-    // teste 3 - impedir login com senha incorreta
 
     @Test
     void naoDevePermitirLoginComSenhaIncorreta() {
-
-        Usuario usuario = criarUsuarioCliente();
-
         when(usuarios.findByEmailIgnoreCase("cliente@teste.local"))
-                .thenReturn(Optional.of(usuario));
+                .thenReturn(Optional.of(criarUsuarioCliente()));
 
-        when(passwordEncoder.matches(
-                "senha-incorreta",
-                "hash-da-senha"
-        )).thenReturn(false);
-
-        LoginRequest request = new LoginRequest(
-                "cliente@teste.local",
-                "senha-incorreta"
-        );
+        when(passwordEncoder.matches("senha-incorreta", "hash-da-senha"))
+                .thenReturn(false);
 
         ResponseStatusException erro = assertThrows(
                 ResponseStatusException.class,
-                () -> service.login(request)
-        );
+                () -> service.login(new LoginRequest(
+                        "cliente@teste.local", "senha-incorreta")));
 
-        assertEquals(
-                HttpStatus.UNAUTHORIZED,
-                erro.getStatusCode()
-        );
-
-        verifyNoInteractions(jwtEncoder);
+        assertEquals(HttpStatus.UNAUTHORIZED, erro.getStatusCode());
+        verifyNoInteractions(jwtEncoder, publisher);
     }
-
-    // teste 4 - gerar jwt com perfil e validade corretos
 
     @Test
     void deveGerarTokenComPerfilEValidadeCorretos() {
+        configurarLoginValido();
 
-        Usuario usuario = criarUsuarioCliente();
-
-        when(usuarios.findByEmailIgnoreCase("cliente@teste.local"))
-                .thenReturn(Optional.of(usuario));
-
-        when(passwordEncoder.matches(
-                "SenhaTeste123",
-                "hash-da-senha"
-        )).thenReturn(true);
-
-        configurarToken();
-
-        LoginRequest request = new LoginRequest(
-                " cliente@teste.local ",
-                "SenhaTeste123"
-        );
-
-        LoginResponse resultado = service.login(request);
+        LoginResponse resultado = service.login(
+                new LoginRequest(" cliente@teste.local ", "SenhaTeste123"));
 
         assertEquals("token-assinado", resultado.token());
 
-        // captura os dados enviados ao gerador jwt
-
         ArgumentCaptor<JwtEncoderParameters> captor =
-                ArgumentCaptor.forClass(
-                        JwtEncoderParameters.class
-                );
+                ArgumentCaptor.forClass(JwtEncoderParameters.class);
 
         verify(jwtEncoder).encode(captor.capture());
 
         JwtClaimsSet claims = captor.getValue().getClaims();
 
-        // verifica identificador e perfil do usuario
-
         assertEquals("1", claims.getSubject());
+        assertEquals(PerfilUsuario.CLIENTE.name(), claims.getClaim("perfil"));
+        assertEquals("carros-api", claims.getClaim("iss"));
 
-        assertEquals(
-                PerfilUsuario.CLIENTE.name(),
-                claims.getClaim("perfil")
-        );
-
-        // verifica emissor e duracao de uma hora
-
-        assertEquals(
-                "carros-api",
-                claims.getClaim("iss")
-        );
-
-        assertEquals(
-                Duration.ofHours(1),
-                Duration.between(
-                        claims.getIssuedAt(),
-                        claims.getExpiresAt()
-                )
-        );
+        assertEquals(Duration.ofHours(1),
+                Duration.between(claims.getIssuedAt(), claims.getExpiresAt()));
     }
 }

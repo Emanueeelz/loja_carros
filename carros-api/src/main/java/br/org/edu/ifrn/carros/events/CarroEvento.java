@@ -9,6 +9,13 @@ public record CarroEvento(
         String modelo,
         Integer ano,
         BigDecimal preco,
-        String ocorridoEm
+        String ocorridoEm,
+        Long usuarioId
 ) {
+    public CarroEvento(String eventoId, String acao, Long carroId,
+                       String modelo, Integer ano, BigDecimal preco,
+                       String ocorridoEm) {
+        this(eventoId, acao, carroId, modelo, ano, preco,
+                ocorridoEm, ModuloEvento.usuarioAtual());
+    }
 }
