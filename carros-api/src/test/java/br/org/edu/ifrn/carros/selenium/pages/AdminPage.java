@@ -1,12 +1,7 @@
+
 package br.org.edu.ifrn.carros.selenium.pages;
 
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.ElementClickInterceptedException;
-import org.openqa.selenium.StaleElementReferenceException;
-import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -18,29 +13,29 @@ public class AdminPage {
 
     private final WebDriver driver;
     private final WebDriverWait wait;
+    private final JavascriptExecutor js;
 
     private final By painel = By.id("painel-admin");
     private final By modal = By.id("modal-carro");
     private final By salvar = By.id("salvar-carro");
     private final By mensagem = By.id("mensagem-admin");
+    private final By confirmacao = By.id("modal-confirmacao-admin");
 
     public AdminPage(WebDriver driver, WebDriverWait wait) {
         this.driver = driver;
         this.wait = wait;
+        this.js = (JavascriptExecutor) driver;
     }
 
-    // acessar painel
+    // Navegação
 
     public void abrirPainel() {
-
         clicar(By.id("link-admin"));
+        aguardarVisivel(painel);
+        aguardarVisivel(By.cssSelector(".admin-veiculo"));
 
-        wait.until(
-                ExpectedConditions.visibilityOfElementLocated(painel)
-        );
-
-        wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.cssSelector(".admin-veiculo")
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.id("novo-carro")
         ));
 
         desativarRolagemAnimada();
@@ -53,29 +48,57 @@ public class AdminPage {
     }
 
     public int quantidadeVeiculos() {
-
-        return driver.findElements(
-                By.cssSelector(".admin-veiculo")
-        ).size();
+        return driver.findElements(By.cssSelector(".admin-veiculo")).size();
     }
 
-    // cadastro de veiculo
-
-    public void abrirCadastro() {
-
-        clicar(By.id("novo-carro"));
-
-        wait.until(
-                ExpectedConditions.visibilityOfElementLocated(modal)
+    public void abrirVeiculos() {
+        abrirComClique(
+                By.id("aba-veiculos"),
+                By.id("secao-veiculos-admin")
         );
 
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.id("secao-test-drives-admin")
+        ));
+    }
+
+    public void abrirTestDrives() {
+        abrirComClique(
+                By.id("aba-test-drives"),
+                By.id("secao-test-drives-admin")
+        );
+
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.id("secao-veiculos-admin")
+        ));
+    }
+
+    // Cadastro e edição
+
+    public void abrirCadastro() {
+        abrirComClique(By.id("novo-carro"), modal);
         desativarRolagemAnimada();
+
+        wait.until(ExpectedConditions.elementToBeClickable(salvar));
 
         System.out.println("[SELENIUM] Formulario de cadastro aberto.");
     }
 
-    public void preencherVeiculo(String modelo) {
+    public void abrirEdicao(String modelo) {
+        abrirComClique(
+                By.xpath(seletorVeiculo(modelo)
+                        + "//button[normalize-space()='Ver / Editar']"),
+                modal
+        );
 
+        desativarRolagemAnimada();
+
+        wait.until(ExpectedConditions.elementToBeClickable(salvar));
+
+        System.out.println("[SELENIUM] Formulario de edicao aberto.");
+    }
+
+    public void preencherVeiculo(String modelo) {
         preencher("marca", "Selenium");
         preencher("modelo", modelo);
         preencher("anoFabricacao", "2022");
@@ -89,279 +112,178 @@ public class AdminPage {
         preencher("situacao", "DISPONIVEL");
     }
 
-    // preencher campos
-
     public void preencher(String nome, String valor) {
-
-        By seletor = By.cssSelector(
-                "#form-carro [name='" + nome + "']"
-        );
-
         WebElement campo = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(seletor)
+                ExpectedConditions.elementToBeClickable(
+                        By.cssSelector("#form-carro [name='" + nome + "']")
+                )
         );
 
-        JavascriptExecutor js = (JavascriptExecutor) driver;
+        js.executeScript("""
+                arguments[0].value = arguments[1];
+                arguments[0].dispatchEvent(new Event('input', {bubbles: true}));
+                arguments[0].dispatchEvent(new Event('change', {bubbles: true}));
+                """, campo, valor);
 
-        js.executeScript(
-                "arguments[0].value = arguments[1];" +
-                "arguments[0].dispatchEvent(new Event('input', {bubbles: true}));" +
-                "arguments[0].dispatchEvent(new Event('change', {bubbles: true}));",
-                campo,
-                valor
-        );
+        String atual = campo.getDomProperty("value");
 
-        String valorAtual = campo.getDomProperty("value");
-
-        if (!valor.equals(valorAtual)) {
-
+        if (!valor.equals(atual)) {
             throw new IllegalStateException(
                     "Falha ao preencher " + nome
                             + ". Esperado: " + valor
-                            + ". Recebido: " + valorAtual
+                            + ". Recebido: " + atual
             );
         }
-
-        System.out.println("[SELENIUM] " + nome + ": " + valorAtual);
     }
 
-    // fotografias
-
     public void adicionarFotos(List<Path> fotos, int quantidadeEsperada) {
-
         String arquivos = fotos.stream()
                 .map(Path::toAbsolutePath)
                 .map(Path::toString)
                 .collect(Collectors.joining("\n"));
 
-        WebElement campoFotos = driver.findElement(
+        WebElement campo = driver.findElement(
                 By.cssSelector("#form-carro input[name='fotos']")
         );
 
-        campoFotos.sendKeys(arquivos);
+        campo.sendKeys(arquivos);
 
         wait.until(ExpectedConditions.numberOfElementsToBe(
-                By.cssSelector(".admin-miniatura"),
-                quantidadeEsperada
+                By.cssSelector(".admin-miniatura"), quantidadeEsperada
         ));
 
-        System.out.println(
-                "[SELENIUM] Fotografias adicionadas: "
-                        + quantidadeEsperada
-        );
+        System.out.println("[SELENIUM] Fotografias adicionadas: "
+                + quantidadeEsperada);
     }
-
-    // validar formulario
-
-    private void validarFormulario() {
-
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-
-        Object invalidos = js.executeScript(
-                "return Array.from(document.querySelectorAll('#form-carro :invalid'))"
-                        + ".map(campo => campo.name).join(', ');"
-        );
-
-        if (invalidos != null && !invalidos.toString().isBlank()) {
-
-            throw new IllegalStateException(
-                    "Campos invalidos: " + invalidos
-            );
-        }
-
-        System.out.println("[SELENIUM] Formulario valido.");
-    }
-
-    // enviar formulario
 
     private void enviarFormulario() {
+        wait.until(ExpectedConditions.elementToBeClickable(salvar));
 
-        validarFormulario();
+        String invalidos = (String) js.executeScript("""
+                return Array.from(document.querySelectorAll('#form-carro :invalid'))
+                    .map(campo => campo.name).join(', ');
+                """);
 
-        wait.until(
-                ExpectedConditions.elementToBeClickable(salvar)
-        );
-
-        JavascriptExecutor js = (JavascriptExecutor) driver;
+        if (invalidos != null && !invalidos.isBlank()) {
+            throw new IllegalStateException("Campos invalidos: " + invalidos);
+        }
 
         Boolean enviado = (Boolean) js.executeScript("""
                 const form = document.getElementById('form-carro');
                 const botao = document.getElementById('salvar-carro');
 
                 let disparado = false;
-
-                const verificar = () => {
-                    disparado = true;
-                };
+                const verificar = () => disparado = true;
 
                 form.addEventListener('submit', verificar, {
-                    capture: true,
-                    once: true
+                    capture: true, once: true
                 });
 
                 form.requestSubmit(botao);
-
                 form.removeEventListener('submit', verificar, true);
 
                 return disparado;
                 """);
 
         if (!Boolean.TRUE.equals(enviado)) {
-
-            throw new IllegalStateException(
-                    "O evento submit nao foi disparado."
-            );
+            throw new IllegalStateException("O evento submit nao foi disparado.");
         }
 
-        System.out.println("[SELENIUM] Evento submit disparado.");
-        System.out.println("[SELENIUM] Aguardando resposta da aplicacao...");
+        System.out.println("[SELENIUM] Formulario enviado.");
     }
 
-    // salvar cadastro
-
     public void salvarCadastro() {
-
-        System.out.println("[SELENIUM] Salvando veiculo...");
-
         enviarFormulario();
-
         aguardarFechamentoFormulario();
-
         aguardarMensagem("Veículo cadastrado com sucesso!");
 
         System.out.println("[SELENIUM] Veiculo cadastrado.");
     }
 
-    // editar veiculo
-
-    public void abrirEdicao(String modelo) {
-
-        clicarViaJavascript(By.xpath(
-                seletorVeiculo(modelo)
-                        + "//button[normalize-space()='Ver / Editar']"
-        ), false);
-
-        wait.until(
-                ExpectedConditions.visibilityOfElementLocated(modal)
-        );
-
-        desativarRolagemAnimada();
-
-        wait.until(
-                ExpectedConditions.elementToBeClickable(salvar)
-        );
-
-        System.out.println("[SELENIUM] Formulario de edicao aberto.");
-    }
-
     public void salvarEdicao() {
-
-        System.out.println("[SELENIUM] Salvando alteracoes...");
-
         enviarFormulario();
-
         aguardarFechamentoFormulario();
-
         aguardarMensagem("Veículo atualizado com sucesso!");
 
         System.out.println("[SELENIUM] Veiculo atualizado.");
     }
 
     public String obterDadosVeiculo(String modelo) {
-
-        return wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        By.xpath(seletorVeiculo(modelo))
-                )
-        ).getText();
+        return aguardarVisivel(By.xpath(seletorVeiculo(modelo))).getText();
     }
 
-    // desativar veiculo
+    // Confirmações administrativas
+
+    public void confirmarAcao(String titulo, String descricao, String alvo) {
+        aguardarVisivel(confirmacao);
+
+        verificarTexto("titulo-confirmacao-admin", titulo);
+        verificarTexto("texto-confirmacao-admin", descricao);
+        verificarTexto("alvo-confirmacao-admin", alvo);
+
+        clicar(By.id("confirmar-acao-admin"));
+
+        wait.until(d -> {
+            if (!d.findElement(confirmacao).isDisplayed()) return true;
+
+            String erro = d.findElement(
+                    By.id("erro-confirmacao-admin")
+            ).getText();
+
+            if (!erro.isBlank()) {
+                throw new IllegalStateException("Erro na confirmacao: " + erro);
+            }
+
+            return false;
+        });
+    }
 
     public void desativar(String modelo) {
-
-        System.out.println("[SELENIUM] Desativando veiculo: " + modelo);
-
-        By seletor = By.xpath(
-                seletorVeiculo(modelo)
-                        + "//button[normalize-space()='Desativar']"
+        abrirComClique(
+                By.xpath(seletorVeiculo(modelo)
+                        + "//button[normalize-space()='Desativar']"),
+                confirmacao
         );
 
-        WebElement botao = wait.until(
-                ExpectedConditions.elementToBeClickable(seletor)
+        confirmarAcao(
+                "Desativar veículo?",
+                "O veículo deixará de aparecer no catálogo.",
+                "Selenium " + modelo
         );
-
-        centralizar(botao);
-
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-
-        String confirmacao = (String) js.executeScript("""
-                const botao = arguments[0];
-                const confirmOriginal = window.confirm;
-
-                let mensagem = null;
-
-                try {
-                    window.confirm = function(texto) {
-                        mensagem = texto;
-                        return texto === arguments[0];
-                    };
-
-                    window.confirm = function(texto) {
-                        mensagem = texto;
-                        return texto === "Deseja desativar Selenium " + argumentsModelo + "?";
-                    };
-
-                    botao.click();
-
-                    return mensagem;
-
-                } finally {
-                    window.confirm = confirmOriginal;
-                }
-                """.replace(
-                    "const botao = arguments[0];",
-                    "const botao = arguments[0]; const argumentsModelo = arguments[1];"
-                ), botao, modelo);
-
-        String esperada = "Deseja desativar Selenium " + modelo + "?";
-
-        if (!esperada.equals(confirmacao)) {
-            throw new IllegalStateException(
-                    "Confirmacao inesperada: " + confirmacao
-            );
-        }
-
-        System.out.println("[SELENIUM] Desativacao confirmada.");
 
         aguardarMensagem("Veículo desativado com sucesso!");
 
         wait.until(ExpectedConditions.textToBePresentInElementLocated(
-                By.xpath(seletorVeiculo(modelo)),
-                "INATIVO"
+                By.xpath(seletorVeiculo(modelo)), "INATIVO"
         ));
 
         System.out.println("[SELENIUM] Veiculo desativado.");
     }
 
-    // aguardar resposta do formulario
+    // Funções auxiliares
+
+    private void verificarTexto(String id, String esperado) {
+        String atual = aguardarVisivel(By.id(id)).getText();
+
+        if (!esperado.equals(atual)) {
+            throw new IllegalStateException(
+                    "Texto inesperado em " + id
+                            + ". Esperado: " + esperado
+                            + ". Recebido: " + atual
+            );
+        }
+    }
 
     private void aguardarFechamentoFormulario() {
-
         try {
-
             wait.until(d -> {
-
-                if (!d.findElement(modal).isDisplayed()) {
-                    return true;
-                }
+                if (!d.findElement(modal).isDisplayed()) return true;
 
                 String erro = d.findElement(
                         By.id("mensagem-form")
                 ).getText();
 
                 if (!erro.isBlank()) {
-
                     throw new IllegalStateException(
                             "Erro ao salvar veiculo: " + erro
                     );
@@ -371,118 +293,54 @@ public class AdminPage {
             });
 
         } catch (TimeoutException e) {
-
-            boolean botaoHabilitado =
-                    driver.findElement(salvar).isEnabled();
-
-            String mensagemFormulario = driver.findElement(
-                    By.id("mensagem-form")
-            ).getText();
-
             throw new IllegalStateException(
-                    "Tempo limite ao salvar veiculo."
-                            + " Botao habilitado: " + botaoHabilitado
-                            + ". Mensagem: " + mensagemFormulario,
+                    "Tempo limite ao salvar veiculo. Mensagem: "
+                            + driver.findElement(By.id("mensagem-form")).getText(),
                     e
             );
         }
     }
 
-    // localizar veiculo
-
     private String seletorVeiculo(String modelo) {
-
-        return "//article[@aria-label='Editar Selenium "
-                + modelo + "']";
+        return "//article[@aria-label='Editar Selenium " + modelo + "']";
     }
 
     private void aguardarMensagem(String texto) {
-
         wait.until(ExpectedConditions.textToBePresentInElementLocated(
                 mensagem, texto
         ));
     }
 
-    // desativar rolagem animada
-
-    private void desativarRolagemAnimada() {
-
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-
-        js.executeScript(
-                "document.documentElement.style.scrollBehavior = 'auto';" +
-                "document.getElementById('modal-carro').style.scrollBehavior = 'auto';"
-        );
+    private WebElement aguardarVisivel(By seletor) {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(seletor));
     }
 
-    // clicar via javascript
+    private void desativarRolagemAnimada() {
+        js.executeScript("""
+                document.documentElement.style.scrollBehavior = 'auto';
+                document.getElementById('modal-carro').style.scrollBehavior = 'auto';
+                """);
+    }
 
-    private void clicarViaJavascript(By seletor, boolean confirmacao) {
+    private void abrirComClique(By botao, By destino) {
+        clicar(botao);
+        aguardarVisivel(destino);
 
+        System.out.println("[SELENIUM] Interface aberta: " + destino);
+    }
+
+    public void clicar(By seletor) {
         WebElement elemento = wait.until(
                 ExpectedConditions.elementToBeClickable(seletor)
         );
 
-        centralizar(elemento);
+        js.executeScript("""
+                arguments[0].scrollIntoView({
+                    behavior: 'instant',
+                    block: 'center'
+                });
 
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-
-        if (confirmacao) {
-
-            js.executeScript("""
-                    const botao = arguments[0];
-
-                    setTimeout(() => botao.click(), 100);
-                    """, elemento);
-
-        } else {
-
-            js.executeScript(
-                    "arguments[0].click();",
-                    elemento
-            );
-        }
-
-        System.out.println("[SELENIUM] Clique enviado: " + seletor);
-    }
-
-    // centralizar elemento
-
-    private void centralizar(WebElement elemento) {
-
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-
-        js.executeScript(
-                "arguments[0].scrollIntoView({behavior: 'instant', block: 'center'});",
-                elemento
-        );
-    }
-
-    // clicar elemento
-
-    private void clicar(By seletor) {
-
-        wait.until(d -> {
-
-            try {
-
-                WebElement elemento = d.findElement(seletor);
-
-                if (!elemento.isDisplayed() || !elemento.isEnabled()) {
-                    return false;
-                }
-
-                centralizar(elemento);
-
-                elemento.click();
-
-                return true;
-
-            } catch (ElementClickInterceptedException |
-                     StaleElementReferenceException e) {
-
-                return false;
-            }
-        });
+                arguments[0].click();
+                """, elemento);
     }
 }

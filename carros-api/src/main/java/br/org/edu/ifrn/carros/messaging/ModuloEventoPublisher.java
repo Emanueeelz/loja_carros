@@ -10,9 +10,15 @@ import org.springframework.amqp.core.MessageDeliveryMode;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
+@ConditionalOnProperty(
+        name = "app.rabbitmq.publicacao.habilitada",
+        havingValue = "true",
+        matchIfMissing = true
+)
 public class ModuloEventoPublisher {
 
     private static final Logger log =

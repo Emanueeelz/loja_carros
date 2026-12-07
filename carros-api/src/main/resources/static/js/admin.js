@@ -1,819 +1,609 @@
+const el = id => document.getElementById(id);
 const tokenAdmin = sessionStorage.getItem("garagem_token");
-const painel = document.getElementById("painel-admin");
-const aviso = document.getElementById("aviso-acesso");
-const mensagem = document.getElementById("mensagem-admin");
-const mensagemForm = document.getElementById("mensagem-form");
-const lista = document.getElementById("lista-admin");
-const formulario = document.getElementById("form-carro");
-const modal = document.getElementById("modal-carro");
-const salvar = document.getElementById("salvar-carro");
-const miniaturas = document.getElementById("lista-fotos-modal");
+const lista = el("lista-admin");
+const listaTestDrives = el("lista-test-drives-admin");
+const formulario = el("form-carro");
+const modal = el("modal-carro");
+const modalConfirmacao = el("modal-confirmacao-admin");
+const salvar = el("salvar-carro");
+const miniaturas = el("lista-fotos-modal");
 
-let carrosAdmin = [];
-let idEmEdicao = null;
-let galeria = [];
-let galeriaAlterada = false;
-let versaoModal = 0;
-
-let testDrivesAdmin = [];
+let carrosAdmin = [], testDrivesAdmin = [], galeria = [];
 let nomesClientesAdmin = new Map();
+let idEmEdicao = null, galeriaAlterada = false, versaoModal = 0;
+let salvando = false, confirmando = false, acaoPendente = null;
+let carregandoVeiculos = false, carregandoVisitas = false, visitasCarregadas = false;
 
 const capasCards = new Set();
 
-// autenticacao
+const campos = [
+    "marca", "modelo", "anoFabricacao", "anoModelo", "cor",
+    "quilometragem", "combustivel", "transmissao", "preco",
+    "descricao", "situacao"
+];
+
+const nomesStatus = {
+    CONFIRMADO: "Confirmado",
+    CANCELADO: "Cancelado",
+    REALIZADO: "Realizado"
+};
+
+// Funções compartilhadas
 
 function possuiPerfilAdmin(token) {
-    if (!token) return false;
-
     try {
         const dados = JSON.parse(atob(token.split(".")[1]
-            .replace(/-/g, "+")
-            .replace(/_/g, "/")));
+            .replace(/-/g, "+").replace(/_/g, "/")));
 
-        return dados.perfil === "ADMIN" &&
-            dados.exp > Date.now() / 1000;
-
+        return dados.perfil === "ADMIN" && dados.exp > Date.now() / 1000;
     } catch {
         return false;
     }
 }
 
-// mensagens
-
-function mostrarMensagem(texto, tipo = "erro", destino = mensagem) {
-    destino.textContent = texto;
-    destino.className = `mensagem-admin ${tipo}`;
+function mostrarMensagem(texto = "", tipo = "erro", destino = "mensagem-admin") {
+    el(destino).textContent = texto;
+    el(destino).className = `mensagem-admin ${tipo}`;
 }
 
-// requisicoes
-
-async function requisitar(url, opcoes = {}) {
+async function requisitar(url, opcoes = {}, foto = false) {
     const resposta = await fetch(url, {
         ...opcoes,
-        headers: {
-            Authorization: `Bearer ${tokenAdmin}`,
-            ...opcoes.headers
-        }
+        headers: { Authorization: `Bearer ${tokenAdmin}`, ...opcoes.headers }
     });
 
-    if (resposta.status === 401) {
-        sessionStorage.removeItem("garagem_token");
-        throw new Error("Sessão expirada. Entre novamente.");
-    }
+    const erros = {
+        400: "Confira os dados e a quantidade de fotografias.",
+        401: "Sessão expirada. Entre novamente.",
+        403: "Sua conta não possui permissão para esta operação.",
+        409: "A operação não está mais disponível. Atualize a lista.",
+        413: "Fotografias grandes demais. Máximo de 5 MB por foto."
+    };
 
-    if (resposta.status === 403) {
-        throw new Error("Sua conta não tem permissão de administrador.");
-    }
-
-    if (resposta.status === 413) {
-        throw new Error("Fotografias grandes demais. Máximo de 5 MB por foto.");
-    }
-
-    if (resposta.status === 400) {
-        throw new Error("Confira os dados e a quantidade de fotografias.");
-    }
+    if (resposta.status === 401) sessionStorage.removeItem("garagem_token");
 
     if (!resposta.ok) {
-        throw new Error(
-            `Não foi possível concluir a operação (${resposta.status}).`
-        );
+        throw new Error(erros[resposta.status]
+            || `Não foi possível concluir a operação (${resposta.status}).`);
     }
 
-    if (resposta.status === 204) return null;
-
-    return resposta.json();
+    if (foto) return resposta.blob();
+    return resposta.status === 204 ? null : resposta.json();
 }
 
-// fotografias
-
-async function carregarArquivoFoto(id, indice) {
-    const resposta = await fetch(
-        `/adm/carros/${id}/fotos/${indice}`,
-        {
-            headers: {
-                Authorization: `Bearer ${tokenAdmin}`
-            }
-        }
-    );
-
-    if (!resposta.ok) {
-        throw new Error("Não foi possível carregar uma fotografia.");
-    }
-
-    const blob = await resposta.blob();
-    const tipo = blob.type || "image/jpeg";
-
-    const extensao = tipo.includes("png")
-        ? "png"
-        : tipo.includes("webp")
-            ? "webp"
-            : "jpg";
-
-    return new File(
-        [blob],
-        `foto-${indice}.${extensao}`,
-        { type: tipo }
-    );
+function carregamento(texto = "") {
+    return window.criarVelocimetro(texto, "admin-carga");
 }
 
-function liberarCapas() {
-    capasCards.forEach(url => URL.revokeObjectURL(url));
-    capasCards.clear();
+function botao(texto, classe, acao) {
+    const elemento = document.createElement("button");
+    elemento.type = "button";
+    elemento.className = classe;
+    elemento.textContent = texto;
+    elemento.onclick = acao;
+    return elemento;
 }
 
-function liberarGaleria() {
-    galeria.forEach(item => URL.revokeObjectURL(item.url));
-    galeria = [];
+function avisoVazio(texto) {
+    const aviso = document.createElement("p");
+    aviso.className = "admin-vazio";
+    aviso.textContent = texto;
+    return aviso;
+}
+
+function nomeVeiculo(carro) {
+    return `${carro.marca} ${carro.modelo}`;
+}
+
+function nomeVeiculoAdmin(id) {
+    const carro = carrosAdmin.find(c => c.id === id);
+    return carro ? nomeVeiculo(carro) : `Veículo #${id}`;
 }
 
 function formatarPreco(valor) {
     return Number(valor).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL"
+        style: "currency", currency: "BRL"
     });
 }
 
-// listar veiculos
+function formatarDataTestDrive(dataHora) {
+    const [data, hora] = dataHora.split("T");
+    return `${data.split("-").reverse().join("/")} às ${hora.slice(0, 5)}`;
+}
 
-function mostrarVeiculos() {
-    liberarCapas();
-    lista.replaceChildren();
+// Navegação e indicadores
 
-    document.getElementById("total-carros").textContent =
-        `${carrosAdmin.length} ${
-            carrosAdmin.length === 1
-                ? "veículo cadastrado"
-                : "veículos cadastrados"
-        }`;
+function selecionarAba(veiculos) {
+    el("secao-veiculos-admin").hidden = !veiculos;
+    el("secao-test-drives-admin").hidden = veiculos;
 
-    if (!carrosAdmin.length) {
-        lista.textContent = "Nenhum veículo cadastrado.";
-        return;
+    el("aba-veiculos").setAttribute("aria-pressed", String(veiculos));
+    el("aba-test-drives").setAttribute("aria-pressed", String(!veiculos));
+}
+
+function atualizarIndicadores() {
+    el("indicador-veiculos").textContent = carrosAdmin.length;
+    el("indicador-disponiveis").textContent =
+        carrosAdmin.filter(c => c.situacao === "DISPONIVEL").length;
+
+    if (visitasCarregadas) {
+        el("indicador-confirmados").textContent =
+            testDrivesAdmin.filter(a => a.status === "CONFIRMADO").length;
+
+        el("indicador-realizados").textContent =
+            testDrivesAdmin.filter(a => a.status === "REALIZADO").length;
     }
+}
 
-    carrosAdmin.forEach(carro => {
-        const card = document.createElement("article");
-        card.className = "admin-veiculo";
-        card.tabIndex = 0;
+// Fotografias
 
-        card.setAttribute(
-            "aria-label",
-            `Editar ${carro.marca} ${carro.modelo}`
-        );
+async function carregarArquivoFoto(id, indice) {
+    const blob = await requisitar(`/adm/carros/${id}/fotos/${indice}`, {}, true);
+    const tipo = blob.type || "image/jpeg";
+    const extensao = tipo.includes("png") ? "png" : tipo.includes("webp") ? "webp" : "jpg";
 
-        card.addEventListener("click", evento => {
-            if (!evento.target.closest("button")) {
-                abrirEdicao(carro);
-            }
-        });
+    return new File([blob], `foto-${indice}.${extensao}`, { type: tipo });
+}
 
-        card.addEventListener("keydown", evento => {
-            if (
-                evento.target === card &&
-                ["Enter", " "].includes(evento.key)
-            ) {
-                evento.preventDefault();
-                abrirEdicao(carro);
-            }
-        });
+function liberarGaleria() {
+    galeria.forEach(foto => URL.revokeObjectURL(foto.url));
+    galeria = [];
+}
 
-        const areaImagem = document.createElement("div");
-        areaImagem.className = "admin-veiculo-imagem";
-        areaImagem.textContent = "Imagem indisponível";
+function adicionarFoto(arquivo) {
+    galeria.push({ arquivo, url: URL.createObjectURL(arquivo) });
+}
 
-        if (carro.quantidadeFotos > 0) {
-            carregarArquivoFoto(carro.id, 0)
-                .then(arquivo => {
-                    if (!card.isConnected) return;
+function preencherCapa(area, carro, card) {
+    area.textContent = "Imagem indisponível";
 
-                    const url = URL.createObjectURL(arquivo);
-                    capasCards.add(url);
+    if (!carro.quantidadeFotos) return;
 
-                    const imagem = document.createElement("img");
-                    imagem.src = url;
-                    imagem.alt = `${carro.marca} ${carro.modelo}`;
+    area.replaceChildren(carregamento());
 
-                    areaImagem.replaceChildren(imagem);
-                })
-                .catch(() => {});
-        }
+    carregarArquivoFoto(carro.id, 0).then(arquivo => {
+        if (!card.isConnected) return;
 
-        const corpo = document.createElement("div");
-        corpo.className = "admin-veiculo-corpo";
+        const url = URL.createObjectURL(arquivo);
+        capasCards.add(url);
 
-        const titulo = document.createElement("h3");
-        titulo.textContent = `${carro.marca} ${carro.modelo}`;
+        const img = document.createElement("img");
+        img.alt = nomeVeiculo(carro);
+        img.src = url;
 
-        const info = document.createElement("p");
-        info.textContent =
-            `${carro.anoModelo} · ${carro.situacao} · ` +
-            `${carro.quantidadeFotos || 0} ${
-                carro.quantidadeFotos === 1 ? "foto" : "fotos"
-            }`;
+        img.onerror = () => {
+            area.textContent = "Imagem indisponível";
+        };
 
-        const preco = document.createElement("strong");
-        preco.textContent = formatarPreco(carro.preco);
-
-        const acoes = document.createElement("div");
-        acoes.className = "admin-veiculo-acoes";
-
-        const editar = document.createElement("button");
-        editar.type = "button";
-        editar.className = "botao-secundario";
-        editar.textContent = "Ver / Editar";
-
-        editar.addEventListener("click", () => abrirEdicao(carro));
-
-        const desativar = document.createElement("button");
-        desativar.type = "button";
-        desativar.className = "botao-excluir";
-        desativar.textContent = "Desativar";
-        desativar.disabled = carro.situacao === "INATIVO";
-
-        desativar.addEventListener("click", () => {
-            desativarCarro(carro);
-        });
-
-        acoes.append(editar, desativar);
-        corpo.append(titulo, info, preco, acoes);
-        card.append(areaImagem, corpo);
-        lista.append(card);
+        area.replaceChildren(img);
+    }).catch(() => {
+        area.textContent = "Imagem indisponível";
     });
+}
+
+// Veículos
+
+function criarCardVeiculo(carro) {
+    const card = document.createElement("article");
+    card.className = "admin-veiculo";
+    card.tabIndex = 0;
+    card.dataset.nome = nomeVeiculo(carro).toLowerCase();
+    card.dataset.situacao = carro.situacao;
+    card.setAttribute("aria-label", `Editar ${nomeVeiculo(carro)}`);
+
+    card.innerHTML = `
+        <div class="admin-veiculo-imagem"></div>
+        <div class="admin-veiculo-corpo">
+            <div><h3></h3><p></p><strong></strong></div>
+            <div>
+                <span class="admin-situacao"></span>
+                <div class="admin-veiculo-acoes"></div>
+            </div>
+        </div>
+    `;
+
+    card.querySelector("h3").textContent = nomeVeiculo(carro);
+    card.querySelector("p").textContent =
+        `${carro.anoModelo} · ${carro.quantidadeFotos || 0} foto(s)`;
+    card.querySelector("strong").textContent = formatarPreco(carro.preco);
+
+    const status = card.querySelector(".admin-situacao");
+    status.classList.add(carro.situacao.toLowerCase());
+    status.textContent = carro.situacao;
+
+    card.onclick = e => {
+        if (!e.target.closest("button")) abrirEdicao(carro);
+    };
+
+    card.onkeydown = e => {
+        if (e.target === card && ["Enter", " "].includes(e.key)) {
+            e.preventDefault();
+            abrirEdicao(carro);
+        }
+    };
+
+    const editar = botao("Ver / Editar", "botao-secundario", () => abrirEdicao(carro));
+    const desativar = botao("Desativar", "botao-excluir", () => desativarCarro(carro));
+
+    desativar.disabled = carro.situacao === "INATIVO";
+    card.querySelector(".admin-veiculo-acoes").append(editar, desativar);
+
+    lista.append(card);
+    preencherCapa(card.querySelector(".admin-veiculo-imagem"), carro, card);
+}
+
+function filtrarVeiculos() {
+    if (carregandoVeiculos) return;
+
+    const busca = el("buscar-veiculo").value.trim().toLowerCase();
+    const situacao = el("filtro-situacao-veiculo").value;
+    let total = 0;
+
+    lista.querySelectorAll(".admin-veiculo").forEach(card => {
+        card.hidden = !card.dataset.nome.includes(busca)
+            || Boolean(situacao && card.dataset.situacao !== situacao);
+
+        if (!card.hidden) total++;
+    });
+
+    lista.querySelector(".admin-vazio")?.remove();
+    if (!total) lista.append(avisoVazio("Nenhum veículo encontrado."));
+
+    el("total-carros").textContent =
+        `${total} de ${carrosAdmin.length} veículos cadastrados`;
 }
 
 async function carregarVeiculosAdmin() {
-    lista.textContent = "Carregando veículos...";
+    if (carregandoVeiculos) return false;
+    carregandoVeiculos = true;
+
+    el("atualizar-lista").disabled = true;
+    el("novo-carro").disabled = true;
+    mostrarMensagem();
+
+    capasCards.forEach(url => URL.revokeObjectURL(url));
+    capasCards.clear();
+    lista.replaceChildren(carregamento("Carregando veículos..."));
 
     try {
         carrosAdmin = await requisitar("/adm/carros");
         carrosAdmin.sort((a, b) => b.id - a.id);
-        mostrarVeiculos();
+
+        lista.replaceChildren();
+        carrosAdmin.forEach(criarCardVeiculo);
+
+        atualizarIndicadores();
+        preencherFiltroVeiculos();
+
+        if (visitasCarregadas) mostrarTestDrivesAdmin();
+
+        carregandoVeiculos = false;
+        filtrarVeiculos();
+        return true;
 
     } catch (erro) {
-        lista.textContent = "Não foi possível carregar os veículos.";
+        lista.replaceChildren(avisoVazio("Não foi possível carregar os veículos."));
+        el("total-carros").textContent = "Consulta indisponível";
         mostrarMensagem(erro.message);
+        return false;
+
+    } finally {
+        carregandoVeiculos = false;
+        el("atualizar-lista").disabled = false;
+        el("novo-carro").disabled = false;
     }
 }
 
-// galeria
+// Galeria do formulário
 
 function desenharGaleria() {
     miniaturas.replaceChildren();
-
-    document.getElementById("contador-fotos").textContent =
-        `${galeria.length} de 5 fotos`;
+    el("contador-fotos").textContent = `${galeria.length} de 5 fotos`;
 
     if (!galeria.length) {
-        miniaturas.textContent = "Nenhuma fotografia selecionada.";
+        miniaturas.append(avisoVazio("Nenhuma fotografia selecionada."));
         return;
     }
 
     galeria.forEach((foto, indice) => {
         const quadro = document.createElement("div");
-        quadro.className =
-            `admin-miniatura${indice === 0 ? " capa" : ""}`;
+        quadro.className = `admin-miniatura${indice === 0 ? " capa" : ""}`;
 
-        const imagem = document.createElement("img");
-        imagem.src = foto.url;
-        imagem.alt = `Fotografia ${indice + 1} do veículo`;
+        const img = document.createElement("img");
+        img.src = foto.url;
+        img.alt = `Fotografia ${indice + 1} do veículo`;
 
-        const botoes = document.createElement("div");
-        botoes.className = "admin-miniatura-botoes";
+        const acoes = document.createElement("div");
+        acoes.className = "admin-miniatura-botoes";
 
         if (indice === 0) {
             const capa = document.createElement("span");
             capa.className = "capa-label";
             capa.textContent = "CAPA";
-
-            botoes.append(capa);
-
+            acoes.append(capa);
         } else {
-            const capa = document.createElement("button");
-            capa.type = "button";
-            capa.textContent = "Definir capa";
-
-            capa.addEventListener("click", () => {
+            acoes.append(botao("Definir capa", "", () => {
                 galeria.unshift(galeria.splice(indice, 1)[0]);
                 galeriaAlterada = true;
                 desenharGaleria();
-            });
-
-            botoes.append(capa);
+            }));
         }
 
-        const remover = document.createElement("button");
-        remover.type = "button";
-        remover.textContent = "Remover";
-
-        remover.setAttribute(
-            "aria-label",
-            `Remover fotografia ${indice + 1}`
-        );
-
-        remover.addEventListener("click", () => {
+        const remover = botao("Remover", "", () => {
             URL.revokeObjectURL(galeria[indice].url);
             galeria.splice(indice, 1);
             galeriaAlterada = true;
             desenharGaleria();
         });
 
-        botoes.append(remover);
-        quadro.append(imagem, botoes);
+        remover.setAttribute("aria-label", `Remover fotografia ${indice + 1}`);
+
+        acoes.append(remover);
+        quadro.append(img, acoes);
         miniaturas.append(quadro);
     });
 }
 
-// modal de veiculos
+formulario.elements.namedItem("fotos").onchange = evento => {
+    const arquivos = Array.from(evento.target.files);
+    evento.target.value = "";
 
-function abrirModal() {
-    formulario.reset();
-    mostrarMensagem("", "erro", mensagemForm);
-    liberarGaleria();
+    if (galeria.length + arquivos.length > 5) {
+        return mostrarMensagem("O limite é de 5 fotografias.", "erro", "mensagem-form");
+    }
 
-    galeriaAlterada = false;
-    idEmEdicao = null;
-    salvar.disabled = false;
+    if (arquivos.some(f => f.size > 5 * 1024 * 1024
+        || !["image/jpeg", "image/png", "image/webp"].includes(f.type))) {
+        return mostrarMensagem("Use fotos JPG, PNG ou WebP de até 5 MB.", "erro", "mensagem-form");
+    }
 
-    modal.showModal();
+    arquivos.forEach(adicionarFoto);
+    if (arquivos.length) galeriaAlterada = true;
+
+    mostrarMensagem("", "erro", "mensagem-form");
     desenharGaleria();
-}
+};
 
-function abrirNovo() {
+// Cadastro e edição
+
+function abrirModal(carro = null) {
+    if (salvando || modal.open || confirmando) return false;
+
     versaoModal++;
-    abrirModal();
+    formulario.reset();
+    liberarGaleria();
+    galeriaAlterada = false;
+    idEmEdicao = carro?.id ?? null;
 
-    document.getElementById("titulo-form").textContent =
-        "Cadastrar veículo";
+    el("titulo-form").textContent = carro
+        ? `Editar ${nomeVeiculo(carro)}` : "Cadastrar veículo";
 
-    salvar.textContent = "Cadastrar veículo";
+    salvar.textContent = carro ? "Salvar alterações" : "Cadastrar veículo";
+    salvar.disabled = Boolean(carro);
+    el("campos-veiculo").disabled = Boolean(carro);
+
+    mostrarMensagem("", "erro", "mensagem-form");
+
+    if (carro) {
+        campos.forEach(nome => {
+            formulario.elements.namedItem(nome).value = carro[nome] ?? "";
+        });
+    }
+
+    desenharGaleria();
+    modal.showModal();
+    modal.scrollTop = 0;
+    return true;
 }
 
 async function abrirEdicao(carro) {
-    const versao = ++versaoModal;
+    if (!abrirModal(carro)) return;
 
-    abrirModal();
-
-    idEmEdicao = carro.id;
-
-    document.getElementById("titulo-form").textContent =
-        `Editar ${carro.marca} ${carro.modelo}`;
-
-    salvar.textContent = "Salvar alterações";
-
-    const campos = formulario.elements;
-
-    for (const nome of [
-        "marca",
-        "modelo",
-        "anoFabricacao",
-        "anoModelo",
-        "cor",
-        "quilometragem",
-        "combustivel",
-        "transmissao",
-        "preco",
-        "descricao",
-        "situacao"
-    ]) {
-        campos.namedItem(nome).value = carro[nome];
-    }
-
-    salvar.disabled = true;
-    miniaturas.textContent = "Carregando fotografias...";
-
-    const carregadas = [];
+    const versao = versaoModal;
+    miniaturas.replaceChildren(carregamento("Carregando fotografias..."));
 
     try {
-        for (let i = 0; i < (carro.quantidadeFotos || 0); i++) {
-            const arquivo = await carregarArquivoFoto(carro.id, i);
+        const arquivos = await Promise.all(
+            Array.from({ length: carro.quantidadeFotos || 0 },
+                (_, i) => carregarArquivoFoto(carro.id, i))
+        );
 
-            carregadas.push({
-                arquivo,
-                url: URL.createObjectURL(arquivo)
-            });
-        }
+        if (versao !== versaoModal || !modal.open) return;
 
-        if (versao !== versaoModal || !modal.open) {
-            carregadas.forEach(foto => {
-                URL.revokeObjectURL(foto.url);
-            });
-
-            return;
-        }
-
-        galeria = carregadas;
+        arquivos.forEach(adicionarFoto);
         desenharGaleria();
+
+        el("campos-veiculo").disabled = false;
         salvar.disabled = false;
 
     } catch (erro) {
-        carregadas.forEach(foto => {
-            URL.revokeObjectURL(foto.url);
-        });
+        if (versao !== versaoModal || !modal.open) return;
 
-        if (versao !== versaoModal) return;
-
-        mostrarMensagem(
-            "Não foi possível abrir a galeria. Tente novamente.",
-            "erro",
-            mensagemForm
-        );
-
-        miniaturas.textContent = "Erro ao carregar fotografias.";
+        miniaturas.replaceChildren(avisoVazio("Erro ao carregar fotografias."));
+        mostrarMensagem("Não foi possível abrir a galeria. Tente novamente.",
+            "erro", "mensagem-form");
     }
 }
 
-// dados do formulario
-
 function obterDadosFormulario() {
-    const campos = formulario.elements;
-    const valor = nome => campos.namedItem(nome).value;
+    const numericos = ["anoFabricacao", "anoModelo", "quilometragem"];
 
-    return {
-        marca: valor("marca").trim(),
-        modelo: valor("modelo").trim(),
-        anoFabricacao: Number(valor("anoFabricacao")),
-        anoModelo: Number(valor("anoModelo")),
-        cor: valor("cor").trim(),
-        quilometragem: Number(valor("quilometragem")),
-        combustivel: valor("combustivel").trim(),
-        transmissao: valor("transmissao").trim(),
-        preco: valor("preco"),
-        descricao: valor("descricao").trim(),
-        situacao: valor("situacao")
-    };
+    return Object.fromEntries(campos.map(nome => {
+        const valor = formulario.elements.namedItem(nome).value.trim();
+        return [nome, numericos.includes(nome) ? Number(valor) : valor];
+    }));
 }
 
 function montarEnvioFotos() {
     const dados = new FormData();
-
-    galeria.forEach(item => {
-        dados.append("fotos", item.arquivo);
-    });
-
+    galeria.forEach(foto => dados.append("fotos", foto.arquivo));
     return dados;
 }
 
-// adicionar fotografias
+function bloquearFormulario(bloquear) {
+    salvar.disabled = bloquear;
+    el("campos-veiculo").disabled = bloquear;
+    el("fechar-modal").disabled = bloquear;
+    el("cancelar-edicao").disabled = bloquear;
+}
 
-formulario.elements.namedItem("fotos").addEventListener(
-    "change",
-    evento => {
-        const arquivos = Array.from(evento.target.files);
-        evento.target.value = "";
-
-        if (galeria.length + arquivos.length > 5) {
-            mostrarMensagem(
-                "O limite é de 5 fotografias.",
-                "erro",
-                mensagemForm
-            );
-            return;
-        }
-
-        if (arquivos.some(foto =>
-            foto.size > 5 * 1024 * 1024 ||
-            !["image/jpeg", "image/png", "image/webp"]
-                .includes(foto.type)
-        )) {
-            mostrarMensagem(
-                "Use fotos JPG, PNG ou WebP de até 5 MB.",
-                "erro",
-                mensagemForm
-            );
-            return;
-        }
-
-        arquivos.forEach(arquivo => {
-            galeria.push({
-                arquivo,
-                url: URL.createObjectURL(arquivo)
-            });
-        });
-
-        if (arquivos.length) {
-            galeriaAlterada = true;
-        }
-
-        mostrarMensagem("", "erro", mensagemForm);
-        desenharGaleria();
-    }
-);
-
-// salvar veiculo
-
-formulario.addEventListener("submit", async evento => {
+formulario.onsubmit = async evento => {
     evento.preventDefault();
 
-    if (!formulario.reportValidity()) return;
+    if (salvando || salvar.disabled || !formulario.reportValidity()) return;
 
     const editando = idEmEdicao !== null;
 
-    if (
-        (!editando || galeriaAlterada) &&
-        (galeria.length < 3 || galeria.length > 5)
-    ) {
-        mostrarMensagem(
-            "Para salvar a galeria, deixe de 3 a 5 fotografias.",
-            "erro",
-            mensagemForm
-        );
-        return;
+    if ((!editando || galeriaAlterada) && (galeria.length < 3 || galeria.length > 5)) {
+        return mostrarMensagem("Para salvar a galeria, deixe de 3 a 5 fotografias.",
+            "erro", "mensagem-form");
     }
 
-    salvar.disabled = true;
-    mostrarMensagem("", "erro", mensagemForm);
-
+    const dados = obterDadosFormulario();
+    const textoOriginal = salvar.textContent;
     let dadosSalvos = false;
 
-    try {
-        const dados = obterDadosFormulario();
+    salvando = true;
+    bloquearFormulario(true);
+    salvar.replaceChildren(carregamento("Salvando..."));
+    mostrarMensagem("", "erro", "mensagem-form");
 
+    try {
         if (!editando) {
             const envio = montarEnvioFotos();
+            envio.append("dados", new Blob([JSON.stringify(dados)], {
+                type: "application/json"
+            }));
 
-            envio.append(
-                "dados",
-                new Blob(
-                    [JSON.stringify(dados)],
-                    { type: "application/json" }
-                )
-            );
-
-            await requisitar("/carros", {
-                method: "POST",
-                body: envio
-            });
+            await requisitar("/carros", { method: "POST", body: envio });
 
         } else {
             await requisitar(`/carros/${idEmEdicao}`, {
                 method: "PUT",
-                headers: {
-                    "Content-Type": "application/json"
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(dados)
             });
 
             dadosSalvos = true;
 
             if (galeriaAlterada) {
-                await requisitar(
-                    `/carros/${idEmEdicao}/fotos`,
-                    {
-                        method: "PUT",
-                        body: montarEnvioFotos()
-                    }
-                );
+                await requisitar(`/carros/${idEmEdicao}/fotos`, {
+                    method: "PUT", body: montarEnvioFotos()
+                });
             }
         }
 
         modal.close();
 
-        await carregarVeiculosAdmin();
+        const atualizado = await carregarVeiculosAdmin();
+        const texto = editando
+            ? "Veículo atualizado com sucesso!"
+            : "Veículo cadastrado com sucesso!";
 
-        mostrarMensagem(
-            editando
-                ? "Veículo atualizado com sucesso!"
-                : "Veículo cadastrado com sucesso!",
-            "sucesso"
-        );
+        mostrarMensagem(atualizado ? texto : `${texto} Atualize a lista.`,
+            atualizado ? "sucesso" : "erro");
 
     } catch (erro) {
-        mostrarMensagem(
-            dadosSalvos
-                ? `Dados salvos, mas houve um erro nas fotos. ${erro.message}`
-                : erro.message,
-            "erro",
-            mensagemForm
-        );
-
-        console.error(erro);
+        mostrarMensagem(dadosSalvos
+            ? `Dados salvos, mas houve um erro nas fotos. ${erro.message}`
+            : erro.message, "erro", "mensagem-form");
 
     } finally {
-        salvar.disabled = false;
+        salvando = false;
+        bloquearFormulario(false);
+        salvar.textContent = textoOriginal;
     }
-});
+};
 
-// desativar veiculo
-
-async function desativarCarro(carro) {
-    if (!confirm(
-        `Deseja desativar ${carro.marca} ${carro.modelo}?`
-    )) {
-        return;
-    }
-
-    try {
-        await requisitar(
-            `/carros/${carro.id}`,
-            { method: "DELETE" }
-        );
-
-        await carregarVeiculosAdmin();
-
-        mostrarMensagem(
-            "Veículo desativado com sucesso!",
-            "sucesso"
-        );
-
-    } catch (erro) {
-        mostrarMensagem(erro.message);
-    }
-}
-
-// agendamentos
-
-function mostrarMensagemTestDrives(texto, tipo = "") {
-    const destino = document.getElementById(
-        "mensagem-test-drives-admin"
-    );
-
-    if (!destino) return;
-
-    destino.textContent = texto;
-    destino.className = `mensagem-admin ${tipo}`;
-}
-
-function nomeVeiculoAdmin(id) {
-    const carro = carrosAdmin.find(c => c.id === id);
-
-    return carro
-        ? `${carro.marca} ${carro.modelo}`
-        : `Veículo #${id}`;
-}
-
-function formatarDataTestDrive(dataHora) {
-    const [data, horario] = dataHora.split("T");
-    const [ano, mes, dia] = data.split("-");
-
-    return `${dia}/${mes}/${ano} às ${horario.slice(0, 5)}`;
-}
-
-// filtros de agendamentos
+// Test-drives
 
 function preencherFiltroVeiculos() {
-    const seletor = document.getElementById(
-        "filtro-carro-test-drive"
-    );
-
-    if (!seletor) return;
-
+    const seletor = el("filtro-carro-test-drive");
     const selecionado = seletor.value;
 
     const ids = new Set([
-        ...carrosAdmin.map(carro => carro.id),
-        ...testDrivesAdmin.map(item => item.carroId)
+        ...carrosAdmin.map(c => c.id),
+        ...testDrivesAdmin.map(a => a.carroId)
     ]);
 
-    seletor.replaceChildren(
-        new Option("Todos os veículos", "")
-    );
+    seletor.replaceChildren(new Option("Todos os veículos", ""));
 
     [...ids].sort((a, b) => a - b).forEach(id => {
-        seletor.add(
-            new Option(
-                nomeVeiculoAdmin(id),
-                String(id)
-            )
-        );
+        seletor.add(new Option(nomeVeiculoAdmin(id), String(id)));
     });
 
-    seletor.value = selecionado;
+    seletor.value = ids.has(Number(selecionado)) ? selecionado : "";
 }
 
-// exibir agendamentos
-
 function mostrarTestDrivesAdmin() {
-    const listaTestDrives = document.getElementById(
-        "lista-test-drives-admin"
+    if (!visitasCarregadas || carregandoVisitas) return;
+
+    const data = el("filtro-data-test-drive").value;
+    const carroId = el("filtro-carro-test-drive").value;
+    const status = el("filtro-status-test-drive").value;
+
+    const filtrados = testDrivesAdmin.filter(a =>
+        (!data || a.dataHora.startsWith(data)) &&
+        (!carroId || String(a.carroId) === carroId) &&
+        (!status || a.status === status)
     );
 
-    if (!listaTestDrives) return;
-
-    listaTestDrives.classList.add("lista-agendamentos");
     listaTestDrives.replaceChildren();
 
-    const data = document.getElementById(
-        "filtro-data-test-drive"
-    ).value;
-
-    const carroId = document.getElementById(
-        "filtro-carro-test-drive"
-    ).value;
-
-    const filtrados = testDrivesAdmin.filter(item =>
-        (!data || item.dataHora.startsWith(data)) &&
-        (!carroId || String(item.carroId) === carroId)
-    );
-
     if (!filtrados.length) {
-        listaTestDrives.textContent =
-            "Nenhum agendamento encontrado.";
+        listaTestDrives.append(avisoVazio("Nenhum agendamento encontrado."));
         return;
     }
 
-    const nomesStatus = {
-        CONFIRMADO: "Confirmado",
-        CANCELADO: "Cancelado",
-        REALIZADO: "Realizado"
-    };
+    filtrados.forEach(a => {
+        const card = document.createElement("article");
+        card.className = "card-agendamento";
 
-    filtrados.forEach(item => {
-        const cartao = document.createElement("article");
-        cartao.className = "card-agendamento";
+        card.innerHTML = `
+            <div>
+                <div class="agendamento-cabecalho">
+                    <h2></h2><span class="status-agendamento"></span>
+                </div>
+                <div class="agendamento-informacoes"><p></p><p></p></div>
+            </div>
+            <div class="admin-acoes"></div>
+        `;
 
-        const cabecalho = document.createElement("div");
-        cabecalho.className = "agendamento-cabecalho";
+        card.querySelector("h2").textContent = nomeVeiculoAdmin(a.carroId);
 
-        const titulo = document.createElement("h2");
-        titulo.textContent = nomeVeiculoAdmin(item.carroId);
+        const situacao = card.querySelector(".status-agendamento");
+        situacao.classList.add(a.status.toLowerCase());
+        situacao.textContent = nomesStatus[a.status] || a.status;
 
-        const status = document.createElement("span");
-        status.className =
-            `status-agendamento ${item.status.toLowerCase()}`;
+        const [cliente, dataVisita] = card.querySelectorAll(".agendamento-informacoes p");
 
-        status.textContent =
-            nomesStatus[item.status] || item.status;
+        cliente.textContent = `Cliente: ${nomesClientesAdmin.get(a.usuarioId) || `Usuário #${a.usuarioId}`}`;
+        dataVisita.textContent = `Data: ${formatarDataTestDrive(a.dataHora)}`;
 
-        cabecalho.append(titulo, status);
+        if (a.status === "CONFIRMADO") {
+            const inicio = new Date(a.dataHora).getTime();
+            const acoes = card.querySelector(".admin-acoes");
 
-        const dados = document.createElement("div");
-        dados.className = "agendamento-informacoes";
-
-        const cliente = document.createElement("p");
-
-        cliente.textContent =
-            "Cliente: " +
-            (
-                nomesClientesAdmin.get(item.usuarioId) ||
-                `Usuário #${item.usuarioId}`
-            );
-
-        const horario = document.createElement("p");
-        horario.textContent =
-            `Data: ${formatarDataTestDrive(item.dataHora)}`;
-
-        dados.append(cliente, horario);
-        cartao.append(cabecalho, dados);
-
-        // marcar como realizado
-
-        const terminado =
-            new Date(item.dataHora).getTime() +
-            30 * 60000 <= Date.now();
-
-        if (
-            item.status === "CONFIRMADO" &&
-            terminado
-        ) {
-            const botao = document.createElement("button");
-
-            botao.type = "button";
-            botao.className = "botao-secundario";
-            botao.textContent = "Marcar como realizado";
-
-            botao.addEventListener("click", () => {
-                realizarTestDriveAdmin(item.id, botao);
-            });
-
-            cartao.appendChild(botao);
+            if (inicio + 30 * 60000 <= Date.now()) {
+                acoes.append(botao("Marcar como realizado", "botao-secundario",
+                    () => confirmarTestDrive(a, true)));
+            } else if (inicio > Date.now()) {
+                acoes.append(botao("Cancelar agendamento", "botao-excluir",
+                    () => confirmarTestDrive(a, false)));
+            }
         }
 
-        // admin - cancelar agendamento
-
-        if (
-            item.status === "CONFIRMADO" &&
-            new Date(item.dataHora) > new Date()
-        ) {
-            const cancelar = document.createElement("button");
-
-            cancelar.type = "button";
-            cancelar.className = "botao-excluir";
-            cancelar.textContent = "Cancelar agendamento";
-
-            cancelar.addEventListener("click", () => {
-                cancelarTestDriveAdmin(item.id, cancelar);
-            });
-
-            cartao.appendChild(cancelar);
-        }
-
-        listaTestDrives.appendChild(cartao);
+        listaTestDrives.append(card);
     });
 }
 
-// consultar agendamentos
-
 async function carregarTestDrivesAdmin() {
-    const listaTestDrives = document.getElementById(
-        "lista-test-drives-admin"
-    );
+    if (carregandoVisitas) return false;
 
-    if (!listaTestDrives) return false;
-
-    listaTestDrives.textContent =
-        "Carregando agendamentos...";
-
-    mostrarMensagemTestDrives("");
+    carregandoVisitas = true;
+    el("atualizar-test-drives").disabled = true;
+    mostrarMensagem("", "", "mensagem-test-drives-admin");
+    listaTestDrives.replaceChildren(carregamento("Carregando test-drives..."));
 
     try {
         const [agendamentos, usuarios] = await Promise.all([
@@ -821,158 +611,170 @@ async function carregarTestDrivesAdmin() {
             requisitar("/usuarios").catch(() => [])
         ]);
 
-        testDrivesAdmin = agendamentos.sort(
-            (a, b) => b.dataHora.localeCompare(a.dataHora)
-        );
+        testDrivesAdmin = agendamentos.sort((a, b) => b.dataHora.localeCompare(a.dataHora));
+        nomesClientesAdmin = new Map(usuarios.map(u => [u.id, u.nome]));
 
-        nomesClientesAdmin = new Map(
-            usuarios.map(usuario => [
-                usuario.id,
-                usuario.nome
-            ])
-        );
+        visitasCarregadas = true;
+        carregandoVisitas = false;
 
         preencherFiltroVeiculos();
         mostrarTestDrivesAdmin();
+        atualizarIndicadores();
 
         return true;
 
     } catch (erro) {
-        listaTestDrives.textContent =
-            "Não foi possível carregar os agendamentos.";
-
-        mostrarMensagemTestDrives(
-            erro.message,
-            "erro"
-        );
-
-        console.error(erro);
+        visitasCarregadas = false;
+        listaTestDrives.replaceChildren(avisoVazio("Não foi possível carregar os agendamentos."));
+        mostrarMensagem(erro.message, "erro", "mensagem-test-drives-admin");
         return false;
+
+    } finally {
+        carregandoVisitas = false;
+        el("atualizar-test-drives").disabled = false;
     }
 }
 
-// marcar realizado
+// Modal de confirmação
 
-async function realizarTestDriveAdmin(id, botao) {
-    if (!confirm(
-        "Confirmar que este test-drive foi realizado?"
-    )) {
-        return;
-    }
+function abrirConfirmacao(acao) {
+    if (confirmando || salvando || modalConfirmacao.open) return;
 
-    botao.disabled = true;
+    acaoPendente = acao;
+
+    el("titulo-confirmacao-admin").textContent = acao.titulo;
+    el("texto-confirmacao-admin").textContent = acao.descricao;
+    el("alvo-confirmacao-admin").textContent = acao.alvo;
+    el("erro-confirmacao-admin").textContent = "";
+
+    el("icone-confirmacao-admin").classList.toggle("perigo", acao.perigo);
+
+    const confirmar = el("confirmar-acao-admin");
+    confirmar.className = acao.perigo ? "botao-excluir" : "botao-admin";
+    confirmar.textContent = acao.botao;
+
+    modalConfirmacao.showModal();
+    el("voltar-confirmacao-admin").focus();
+}
+
+function desativarCarro(carro) {
+    abrirConfirmacao({
+        titulo: "Desativar veículo?",
+        descricao: "O veículo deixará de aparecer no catálogo.",
+        alvo: nomeVeiculo(carro),
+        botao: "Desativar",
+        perigo: true,
+        url: `/carros/${carro.id}`,
+        metodo: "DELETE",
+        sucesso: "Veículo desativado com sucesso!",
+        atualizar: carregarVeiculosAdmin,
+        destino: "mensagem-admin"
+    });
+}
+
+function confirmarTestDrive(a, realizado) {
+    abrirConfirmacao({
+        titulo: realizado ? "Confirmar realização?" : "Cancelar test-drive?",
+        descricao: realizado
+            ? "O test-drive será marcado como realizado."
+            : "O horário será liberado para outros clientes.",
+        alvo: `${nomeVeiculoAdmin(a.carroId)} · ${formatarDataTestDrive(a.dataHora)}`,
+        botao: realizado ? "Confirmar" : "Cancelar visita",
+        perigo: !realizado,
+        url: `/test-drives/${a.id}/${realizado ? "realizar" : "cancelar"}`,
+        metodo: "PATCH",
+        sucesso: realizado
+            ? "Test-drive marcado como realizado!"
+            : "Agendamento cancelado com sucesso!",
+        atualizar: carregarTestDrivesAdmin,
+        destino: "mensagem-test-drives-admin"
+    });
+}
+
+el("confirmar-acao-admin").onclick = async () => {
+    if (confirmando || !acaoPendente) return;
+
+    const acao = acaoPendente;
+    const confirmar = el("confirmar-acao-admin");
+    const voltar = el("voltar-confirmacao-admin");
+
+    confirmando = true;
+    confirmar.disabled = voltar.disabled = true;
+
+    confirmar.replaceChildren(carregamento("Processando..."));
+    el("erro-confirmacao-admin").textContent = "";
 
     try {
-        await requisitar(
-            `/test-drives/${id}/realizar`,
-            { method: "PATCH" }
-        );
+        await requisitar(acao.url, { method: acao.metodo });
+        modalConfirmacao.close();
 
-        if (await carregarTestDrivesAdmin()) {
-            mostrarMensagemTestDrives(
-                "Test-drive marcado como realizado!",
-                "sucesso"
-            );
-        }
+        const atualizado = await acao.atualizar();
+
+        mostrarMensagem(atualizado ? acao.sucesso : `${acao.sucesso} Atualize a lista.`,
+            atualizado ? "sucesso" : "erro", acao.destino);
 
     } catch (erro) {
-        mostrarMensagemTestDrives(
-            erro.message,
-            "erro"
-        );
+        el("erro-confirmacao-admin").textContent = erro.message;
 
-        botao.disabled = false;
+    } finally {
+        confirmando = false;
+        confirmar.disabled = voltar.disabled = false;
+        confirmar.textContent = acao.botao;
     }
-}
+};
 
-// admin - cancelar test-drive
+// Eventos e inicialização
 
-async function cancelarTestDriveAdmin(id, botao) {
-    if (!confirm("Deseja cancelar este agendamento?")) {
-        return;
+el("aba-veiculos").onclick = () => selecionarAba(true);
+el("aba-test-drives").onclick = () => selecionarAba(false);
+
+el("buscar-veiculo").oninput = filtrarVeiculos;
+el("filtro-situacao-veiculo").onchange = filtrarVeiculos;
+
+el("novo-carro").onclick = () => abrirModal();
+el("atualizar-lista").onclick = carregarVeiculosAdmin;
+el("atualizar-test-drives").onclick = carregarTestDrivesAdmin;
+
+el("filtros-test-drives-admin").onchange = mostrarTestDrivesAdmin;
+el("filtros-test-drives-admin").onreset = () => setTimeout(mostrarTestDrivesAdmin, 0);
+
+el("fechar-modal").onclick = el("cancelar-edicao").onclick = () => {
+    if (!salvando) modal.close();
+};
+
+modal.oncancel = evento => {
+    if (salvando) evento.preventDefault();
+};
+
+modal.onclose = () => {
+    if (!modal.open) {
+        versaoModal++;
+        liberarGaleria();
     }
+};
 
-    botao.disabled = true;
+el("voltar-confirmacao-admin").onclick = () => {
+    if (!confirmando) modalConfirmacao.close();
+};
 
-    try {
-        await requisitar(
-            `/test-drives/${id}/cancelar`,
-            { method: "PATCH" }
-        );
+modalConfirmacao.oncancel = evento => {
+    if (confirmando) evento.preventDefault();
+};
 
-        if (await carregarTestDrivesAdmin()) {
-            mostrarMensagemTestDrives(
-                "Agendamento cancelado com sucesso!",
-                "sucesso"
-            );
-        }
+modalConfirmacao.onclose = () => {
+    if (!modalConfirmacao.open) acaoPendente = null;
+};
 
-    } catch (erro) {
-        mostrarMensagemTestDrives(erro.message, "erro");
-        botao.disabled = false;
-    }
-}
-
-// eventos dos veiculos
-
-modal.addEventListener("close", () => {
-    versaoModal++;
-    liberarGaleria();
-});
-
-document.getElementById("novo-carro")
-    .addEventListener("click", abrirNovo);
-
-document.getElementById("fechar-modal")
-    .addEventListener("click", () => modal.close());
-
-document.getElementById("cancelar-edicao")
-    .addEventListener("click", () => modal.close());
-
-document.getElementById("atualizar-lista")
-    .addEventListener("click", carregarVeiculosAdmin);
-
-document.getElementById("botao-sair")
-    .addEventListener("click", () => {
-        sessionStorage.removeItem("garagem_token");
-        window.location.href = "/login.html";
-    });
-
-// eventos dos agendamentos
-
-const filtrosTestDrives = document.getElementById(
-    "filtros-test-drives-admin"
-);
-
-if (filtrosTestDrives) {
-    filtrosTestDrives.addEventListener(
-        "change",
-        mostrarTestDrivesAdmin
-    );
-
-    filtrosTestDrives.addEventListener("reset", () => {
-        setTimeout(mostrarTestDrivesAdmin, 0);
-    });
-
-    document.getElementById("atualizar-test-drives")
-        .addEventListener(
-            "click",
-            carregarTestDrivesAdmin
-        );
-}
-
-// iniciar painel
+el("botao-sair").onclick = () => {
+    sessionStorage.removeItem("garagem_token");
+    window.location.href = "/login.html";
+};
 
 if (!possuiPerfilAdmin(tokenAdmin)) {
-    aviso.hidden = false;
-    aviso.textContent =
+    el("aviso-acesso").hidden = false;
+    el("aviso-acesso").textContent =
         "Acesso restrito. Entre com uma conta de administrador.";
-
 } else {
-    aviso.hidden = true;
-    painel.hidden = false;
-
-    carregarVeiculosAdmin().then(() => {
-        carregarTestDrivesAdmin();
-    });
+    el("painel-admin").hidden = false;
+    carregarVeiculosAdmin().then(() => carregarTestDrivesAdmin());
 }

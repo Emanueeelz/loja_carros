@@ -5,13 +5,20 @@ import { carregarPagina, executarScript, respostaJson } from "./suporte.js";
 
 test("cancela agendamento e atualiza o status exibido", async () => {
     carregarPagina("agendamentos.html");
-    sessionStorage.setItem("garagem_token", "token-cliente");
 
+    sessionStorage.clear();
+    executarScript("auth.js");
+
+    sessionStorage.setItem("garagem_token", "token-cliente");
     vi.stubGlobal("obterDadosToken", token =>
         token ? { perfil: "CLIENTE" } : null
     );
 
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const el = id => document.getElementById(id);
+    const modal = el("modal-cancelamento");
+
+    modal.showModal = vi.fn(() => modal.setAttribute("open", ""));
+    modal.close = vi.fn(() => modal.removeAttribute("open"));
 
     let cancelado = false;
 
@@ -33,10 +40,7 @@ test("cancela agendamento e atualiza o status exibido", async () => {
             });
         }
 
-        if (
-            url === "/test-drives/12/cancelar" &&
-            opcoes.method === "PATCH"
-        ) {
+        if (url === "/test-drives/12/cancelar" && opcoes.method === "PATCH") {
             cancelado = true;
             return { ok: true, status: 204 };
         }
@@ -47,6 +51,9 @@ test("cancela agendamento e atualiza o status exibido", async () => {
     vi.stubGlobal("fetch", buscar);
     executarScript("agendamentos.js");
 
+    expect(el("mensagem-agendamentos").querySelector(".velocimetro"))
+        .not.toBeNull();
+
     await vi.waitFor(() => {
         expect(document.querySelector(".botao-cancelar-agendamento"))
             .not.toBeNull();
@@ -54,9 +61,22 @@ test("cancela agendamento e atualiza o status exibido", async () => {
 
     document.querySelector(".botao-cancelar-agendamento").click();
 
+    expect(modal.open).toBe(true);
+    expect(el("cancelamento-confirmacao").hidden).toBe(false);
+    expect(el("cancelar-veiculo").textContent).toBe("Honda Civic");
+    expect(cancelado).toBe(false);
+
+    el("confirmar-cancelamento").click();
+
+    expect(el("cancelamento-carregando").hidden).toBe(false);
+    expect(el("cancelamento-carregando").querySelector(".velocimetro"))
+        .not.toBeNull();
+
     await vi.waitFor(() => {
         expect(document.querySelector(".status-agendamento")?.textContent)
             .toBe("Cancelado");
+
+        expect(el("cancelamento-sucesso").hidden).toBe(false);
     });
 
     expect(buscar).toHaveBeenCalledWith(
@@ -67,9 +87,14 @@ test("cancela agendamento e atualiza o status exibido", async () => {
         })
     );
 
-    expect(document.querySelector(".botao-cancelar-agendamento"))
-        .toBeNull();
+    expect(document.querySelector(".botao-cancelar-agendamento")).toBeNull();
+    expect(el("cancelamento-carregando").hidden).toBe(true);
+    expect(el("total-cancelados").textContent).toBe("1");
+    expect(el("total-confirmados").textContent).toBe("0");
 
-    expect(document.getElementById("mensagem-agendamentos").textContent)
+    expect(el("mensagem-agendamentos").textContent)
         .toContain("Agendamento cancelado com sucesso");
+
+    el("concluir-cancelamento").click();
+    expect(modal.open).toBe(false);
 });

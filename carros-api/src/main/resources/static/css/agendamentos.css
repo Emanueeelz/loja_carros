@@ -1,0 +1,211 @@
+/* Estrutura e resumo */
+
+.pagina-agenda .container { width: min(92%, 1240px); max-width: 1240px; }
+.pagina-agenda nav { min-height: 80px; padding: 18px 0; }
+.pagina-agenda [hidden] { display: none !important; }
+.pagina-agendamentos { min-height: 75vh; padding-top: 35px; padding-bottom: 80px; }
+
+.agendamentos-topo { margin-bottom: 34px; }
+.agendamentos-topo .destaque { margin-bottom: 10px; }
+
+.agendamentos-topo h1 {
+    margin-bottom: 10px; font-size: clamp(28px, 4vw, 38px); line-height: 1.2;
+}
+
+.agendamentos-topo > p:last-child { color: var(--texto-secundario); font-size: 15px; }
+
+#mensagem-agendamentos { margin-bottom: 18px; color: var(--texto-secundario); font-size: 14px; }
+#mensagem-agendamentos:empty { display: none; }
+#mensagem-agendamentos a { color: var(--ouro); font-weight: bold; }
+#mensagem-agendamentos.erro { color: #ff9696; }
+#mensagem-agendamentos.sucesso { color: #9bd5a4; }
+
+.agenda-resumo {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px; margin-bottom: 32px;
+}
+
+.agenda-resumo > div {
+    padding: 22px; background: var(--superficie);
+    border: 1px solid var(--borda); border-radius: 10px;
+}
+
+.agenda-resumo strong { display: block; font-size: 30px; line-height: 1.3; }
+.agenda-resumo span { color: var(--texto-secundario); font-size: 13px; }
+
+#total-confirmados { color: #a7e0b7; }
+#total-realizados { color: #b7d5ff; }
+#total-cancelados { color: #ffb2b2; }
+
+/* Agendamentos */
+
+.pagina-agenda .lista-agendamentos { display: grid; grid-template-columns: 1fr; gap: 32px; }
+.lista-agendamentos h2 { font-size: 20px; margin-bottom: 14px; }
+.agenda-grupo { display: grid; gap: 12px; }
+
+.pagina-agenda .card-agendamento {
+    display: grid; grid-template-columns: 180px minmax(0, 1fr) auto;
+    align-items: center; gap: 20px; padding: 16px;
+}
+
+.agenda-foto {
+    position: relative; display: grid; place-items: center;
+    aspect-ratio: 4 / 3; overflow: hidden; background: var(--fundo);
+    border-radius: 7px; color: var(--texto-secundario); font-size: 12px;
+}
+
+.agenda-foto img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.agenda-dados h3 { font-size: 20px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.agenda-dados p { color: var(--texto-secundario); font-size: 14px; }
+
+.agenda-dados a {
+    display: inline-block; margin-top: 10px;
+    color: var(--ouro); font-size: 13px; text-decoration: none;
+}
+
+.agenda-acoes {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 16px;
+}
+
+.pagina-agenda .botao-cancelar-agendamento {
+    margin-top: auto; padding: 9px 12px;
+    background: transparent; border: 1px solid #80504f;
+    border-radius: 5px; color: #ffb2b2;
+    font-family: inherit; font-size: 12px; font-weight: bold;
+    cursor: pointer; transition: background .2s, color .2s;
+}
+
+.pagina-agenda .botao-cancelar-agendamento:hover { background: var(--ouro); }
+.pagina-agenda .botao-cancelar-agendamento:hover:not(:disabled) { background: #483033; }
+
+.botao-cancelar-agendamento:focus-visible {
+    outline: 2px solid var(--ouro); outline-offset: 3px;
+}
+
+.botao-cancelar-agendamento:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Histórico */
+
+.pagina-agenda .agenda-historico { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.agenda-historico h3 { font-size: 16px; }
+
+.agenda-icone {
+    width: 26px; height: 26px; fill: none;
+    stroke: var(--texto-secundario); stroke-width: 1.5;
+}
+
+.agenda-vazio {
+    padding: 22px; text-align: center; color: var(--texto-secundario);
+    border: 1px dashed var(--borda); border-radius: 8px;
+}
+
+/* Modal de cancelamento */
+
+#modal-cancelamento {
+    width: min(92%, 480px); max-height: 90dvh; margin: auto; padding: 30px;
+    background: var(--superficie); color: var(--texto);
+    border: 1px solid #353a40; border-radius: 16px;
+    box-shadow: 0 20px 60px #0008; text-align: center; overflow: auto;
+}
+
+#modal-cancelamento[open] { animation: cancelar-entrada .2s ease-out; }
+#modal-cancelamento::backdrop { background: #08090bc9; backdrop-filter: blur(5px); }
+
+.cancelar-fechar {
+    position: absolute; top: 14px; right: 16px;
+    width: 32px; height: 32px; border: none; border-radius: 50%;
+    background: var(--borda); color: var(--texto-secundario);
+    font-size: 22px; cursor: pointer;
+}
+
+.cancelar-icone {
+    display: grid; place-items: center;
+    width: 64px; height: 64px; margin: 8px auto 18px;
+    background: #352528; color: #e9a19d; border-radius: 50%;
+}
+
+.cancelar-icone.sucesso { background: #263d31; color: #a7e0b7; }
+
+.cancelar-icone svg {
+    width: 30px; height: 30px; fill: none; stroke: currentColor;
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
+#modal-cancelamento h2 { font-size: 24px; margin-bottom: 10px; }
+#modal-cancelamento p { color: var(--texto-secundario); font-size: 14px; line-height: 1.6; }
+
+.cancelar-resumo {
+    display: grid; grid-template-columns: 100px minmax(0, 1fr);
+    align-items: center; gap: 14px; padding: 12px; margin: 22px 0;
+    background: var(--fundo); border: 1px solid var(--borda);
+    border-radius: 8px; text-align: left;
+}
+
+.cancelar-resumo strong, .cancelar-resumo small { display: block; overflow-wrap: anywhere; }
+.cancelar-resumo small { color: var(--texto-secundario); font-size: 13px; }
+
+.cancelar-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.cancelar-acoes button {
+    padding: 12px 8px; border-radius: 6px; border: 1px solid #454b52;
+    background: transparent; color: #fff; font-size: 13px;
+    font-weight: 600; cursor: pointer;
+}
+
+#confirmar-cancelamento { background: #a94c4c; border-color: #a94c4c; }
+#confirmar-cancelamento:hover:not(:disabled) { background: #bd5757; }
+#manter-visita:hover { background: var(--borda); }
+
+#modal-cancelamento button:disabled { opacity: .5; cursor: not-allowed; }
+
+#modal-cancelamento button:focus-visible {
+    outline: 2px solid var(--ouro); outline-offset: 3px;
+}
+
+#modal-cancelamento #erro-cancelamento:not(:empty) {
+    margin-top: 14px; padding: 10px; border-radius: 6px;
+    background: #352528; color: #ffb2b2;
+}
+
+#concluir-cancelamento { width: 100%; margin-top: 24px; }
+
+/* Velocímetro */
+
+.agenda-carga { justify-content: normal; padding: 24px; font-size: 14px; }
+.agenda-carga svg { width: 90px; height: 65px; }
+
+@keyframes cancelar-entrada {
+    from { opacity: 0; transform: scale(.96); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Responsividade */
+
+@media (max-width: 760px) {
+    .agenda-resumo { gap: 8px; }
+    .agenda-resumo > div { padding: 12px; }
+    .agenda-resumo strong { font-size: 24px; }
+    .agenda-resumo span { font-size: 11px; }
+
+    .pagina-agenda .card-agendamento {
+        grid-template-columns: 110px minmax(0, 1fr); gap: 12px;
+    }
+
+    .agenda-acoes {
+        grid-column: 1 / -1; flex-direction: row;
+        align-items: center; justify-content: space-between;
+    }
+
+    .pagina-agenda .agenda-historico {
+        grid-template-columns: 30px minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 400px) {
+    #modal-cancelamento { padding: 22px; }
+    .cancelar-acoes { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #modal-cancelamento[open] { animation: none; }
+}

@@ -1,10 +1,6 @@
 package br.org.edu.ifrn.carros.selenium.pages;
 
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.ElementClickInterceptedException;
+import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -15,7 +11,6 @@ public class TestDrivePage {
 
     private final WebDriver driver;
     private final WebDriverWait wait;
-
     private final By horarios = By.cssSelector(".horario-botao");
 
     public TestDrivePage(WebDriver driver, WebDriverWait wait) {
@@ -24,7 +19,6 @@ public class TestDrivePage {
     }
 
     public void abrirAgendamento() {
-
         clicar(By.id("abrir-test-drive"));
 
         wait.until(ExpectedConditions.visibilityOfElementLocated(
@@ -32,25 +26,21 @@ public class TestDrivePage {
         ));
     }
 
-    // procurar uma data com horarios disponiveis
-
     public void escolherHorarioDisponivel() {
-
         LocalDate data = LocalDate.now().plusDays(1);
 
         for (int i = 0; i < 10; i++, data = data.plusDays(1)) {
-
-            if (data.getDayOfWeek() == DayOfWeek.SUNDAY) {
-                continue;
-            }
+            if (data.getDayOfWeek() == DayOfWeek.SUNDAY) continue;
 
             selecionarData(data);
 
-            wait.until(d ->
-                    !d.findElements(horarios).isEmpty()
-                    || d.findElement(By.id("horarios-test-drive"))
-                            .getText().contains("Não há horários disponíveis")
-            );
+            wait.until(d -> {
+                WebElement area = d.findElement(By.id("horarios-test-drive"));
+
+                return !"true".equals(area.getDomAttribute("aria-busy"))
+                        && (!d.findElements(horarios).isEmpty()
+                        || area.getText().contains("Não há horários disponíveis"));
+            });
 
             if (!driver.findElements(horarios).isEmpty()) {
                 clicar(horarios);
@@ -58,48 +48,60 @@ public class TestDrivePage {
             }
         }
 
-        throw new IllegalStateException(
-                "Nenhum horario disponivel para o teste."
-        );
+        throw new IllegalStateException("Nenhum horário disponível.");
     }
 
     private void selecionarData(LocalDate data) {
+        By dia = By.cssSelector("#td-dias button[data-data='" + data + "']");
 
-        WebElement campo = driver.findElement(By.id("data-test-drive"));
+        if (driver.findElements(dia).isEmpty()) {
+            clicar(By.id("td-mes-proximo"));
+        }
 
-        JavascriptExecutor js = (JavascriptExecutor) driver;
+        clicar(dia);
 
-        js.executeScript(
-                "arguments[0].value = arguments[1];" +
-                "arguments[0].dispatchEvent(new Event('change', {bubbles: true}));",
-                campo, data.toString()
-        );
+        wait.until(d -> data.toString().equals(
+                d.findElement(By.id("data-test-drive")).getDomProperty("value")
+        ));
     }
 
     public void confirmarAgendamento() {
-
         clicar(By.id("confirmar-test-drive"));
 
         wait.until(ExpectedConditions.textToBePresentInElementLocated(
                 By.id("mensagem-test-drive"),
                 "Test-drive agendado com sucesso"
         ));
+
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.id("td-sucesso")
+        ));
     }
 
     public String obterStatus() {
-
-        return wait.until(
-                ExpectedConditions.visibilityOfElementLocated(
-                        By.cssSelector(".status-agendamento")
-                )
-        ).getText();
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector(".status-agendamento")
+        )).getText();
     }
 
     public void cancelarAgendamento() {
-
         clicar(By.cssSelector(".botao-cancelar-agendamento"));
 
-        wait.until(ExpectedConditions.alertIsPresent()).accept();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.id("modal-cancelamento")
+        ));
+
+        clicar(By.id("confirmar-cancelamento"));
+
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.id("cancelamento-sucesso")
+        ));
+
+        clicar(By.id("concluir-cancelamento"));
+
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(
+                By.id("modal-cancelamento")
+        ));
 
         wait.until(ExpectedConditions.textToBePresentInElementLocated(
                 By.id("mensagem-agendamentos"),
@@ -113,27 +115,24 @@ public class TestDrivePage {
     }
 
     private void clicar(By seletor) {
-
         wait.until(d -> {
-
-            WebElement elemento = d.findElement(seletor);
-
-            if (!elemento.isDisplayed() || !elemento.isEnabled()) {
-                return false;
-            }
-
-            JavascriptExecutor js = (JavascriptExecutor) d;
-
-            js.executeScript(
-                    "arguments[0].scrollIntoView({behavior: 'instant', block: 'center'});",
-                    elemento
-            );
-
             try {
+                WebElement elemento = d.findElement(seletor);
+
+                if (!elemento.isDisplayed() || !elemento.isEnabled()) {
+                    return false;
+                }
+
+                ((JavascriptExecutor) d).executeScript(
+                        "arguments[0].scrollIntoView({behavior:'instant', block:'center'});",
+                        elemento
+                );
+
                 elemento.click();
                 return true;
 
-            } catch (ElementClickInterceptedException e) {
+            } catch (ElementClickInterceptedException
+                     | StaleElementReferenceException e) {
                 return false;
             }
         });

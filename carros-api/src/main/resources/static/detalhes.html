@@ -3,16 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Detalhes do Veículo | GARAGEM</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/detalhes.css">
 </head>
-<body>
+<body class="pagina-veiculo">
 
 <header>
     <nav class="container">
         <a href="/" class="logo">GARAGEM<span>.</span></a>
-
         <div class="nav-acoes">
             <a href="/#catalogo" class="menu-link">Ver veículos</a>
             <a href="/login.html" class="menu-link" id="link-entrar">Entrar</a>
@@ -25,160 +24,222 @@
 
 <main class="container pagina-detalhes">
     <a href="/#catalogo" class="link-voltar">← Voltar ao catálogo</a>
-
     <p id="mensagem-detalhes" role="status">Carregando veículo...</p>
 
     <div id="conteudo-detalhes" class="conteudo-detalhes" hidden>
-
-        <!-- detalhes do veiculo -->
         <section class="detalhes-topo">
             <div class="coluna-imagem">
-                <div id="imagem-detalhes" class="imagem-detalhes"></div>
+                <div class="galeria-veiculo">
+                    <div id="imagem-detalhes" class="imagem-detalhes"></div>
+                    <div id="galeria-miniaturas" class="galeria-miniaturas"
+                         aria-label="Fotografias do veículo" hidden></div>
+                </div>
 
-                <!-- galeria de fotos -->
-                <div id="galeria-miniaturas"
-                     class="galeria-miniaturas"
-                     aria-label="Fotografias do veículo"
-                     hidden></div>
+                <section class="descricao-detalhes">
+                    <h2>Sobre o veículo</h2>
+                    <p id="carro-descricao"></p>
+                </section>
             </div>
 
             <div class="coluna-informacoes">
                 <p class="destaque">DETALHES DO VEÍCULO</p>
                 <h1 id="carro-nome"></h1>
-                <p class="subtitulo-detalhes">
-                    Conheça as características deste veículo.
-                </p>
-
                 <strong id="carro-preco" class="preco-detalhes"></strong>
+                <h2 class="titulo-especificacoes">Especificações</h2>
 
-                <h2>Especificações</h2>
                 <div class="especificacoes">
                     <div>
-                        <span>Ano de fabricação</span>
+                        <span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                                <path d="M16 3v4M8 3v4M3 10h18"/>
+                            </svg>
+                            Ano de fabricação
+                        </span>
                         <strong id="carro-ano-fabricacao"></strong>
                     </div>
                     <div>
-                        <span>Ano do modelo</span>
+                        <span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                                <path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2M8 17h2"/>
+                            </svg>
+                            Ano do modelo
+                        </span>
                         <strong id="carro-ano-modelo"></strong>
                     </div>
                     <div>
-                        <span>Quilometragem</span>
+                        <span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 19a10 10 0 1 1 16 0zM12 15l4-6"/>
+                                <circle cx="12" cy="15" r="1"/>
+                            </svg>
+                            Quilometragem
+                        </span>
                         <strong id="carro-quilometragem"></strong>
                     </div>
                     <div>
-                        <span>Cor</span>
+                        <span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-4c-1-1 0-3 2-3h2a3 3 0 0 0 3-3c0-4-4-8-9-8z"/>
+                                <path d="M7 10h.01M10 6h.01M15 7h.01M18 10h.01"/>
+                            </svg>
+                            Cor
+                        </span>
                         <strong id="carro-cor"></strong>
                     </div>
                     <div>
-                        <span>Combustível</span>
+                        <span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="3" width="12" height="18" rx="2"/>
+                                <path d="M5 5h8v7H5zM15 11h2a2 2 0 0 1 2 2v4a2 2 0 0 0 4 0v-6l-4-4"/>
+                            </svg>
+                            Combustível
+                        </span>
                         <strong id="carro-combustivel"></strong>
                     </div>
                     <div>
-                        <span>Transmissão</span>
+                        <span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M6 5v14M12 5v14M18 5v14M6 12h12"/>
+                                <circle cx="6" cy="5" r="2"/>
+                                <circle cx="12" cy="12" r="2"/>
+                                <circle cx="18" cy="5" r="2"/>
+                            </svg>
+                            Transmissão
+                        </span>
                         <strong id="carro-transmissao"></strong>
                     </div>
                 </div>
+
+                <section class="agendamento-detalhes" id="secao-agendamento" hidden>
+                    <button type="button" class="botao" id="abrir-test-drive">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="16" rx="2"/>
+                            <path d="M16 3v4M8 3v4M3 10h18m-12 5 2 2 4-4"/>
+                        </svg>
+                        Agendar test-drive
+                    </button>
+                    <p>Experimente o veículo em uma visita de 30 minutos.</p>
+                </section>
             </div>
         </section>
-
-        <!-- descricao -->
-        <section class="descricao-detalhes">
-            <h2>Sobre o veículo</h2>
-            <p id="carro-descricao"></p>
-        </section>
-
-        <!-- agendamento -->
-        <section class="agendamento-detalhes"
-                 id="secao-agendamento"
-                 hidden>
-
-            <h2>Gostou deste veículo?</h2>
-
-            <p>
-                Agende um test-drive e conheça o veículo
-                pessoalmente antes de tomar sua decisão.
-            </p>
-
-            <button
-                    type="button"
-                    class="botao"
-                    id="abrir-test-drive">
-                Agendar test-drive
-            </button>
-        </section>
-
     </div>
 </main>
 
-<!-- janela de agendamento -->
-<dialog id="modal-test-drive"
-        class="modal-test-drive"
+<!-- Modal de agendamento -->
+
+<dialog id="modal-test-drive" class="modal-test-drive"
         aria-labelledby="titulo-test-drive">
 
     <div class="modal-conteudo">
-
-        <!-- fechar janela -->
-        <button
-                type="button"
-                id="fechar-test-drive"
-                class="modal-fechar"
-                aria-label="Fechar janela">
-            &times;
-        </button>
-
-        <p class="destaque">AGENDE SUA VISITA</p>
-        <h2 id="titulo-test-drive">Agendar test-drive</h2>
-
-        <!-- veiculo selecionado -->
-        <p id="resumo-veiculo-test-drive"></p>
-
-        <p class="informacao-test-drive">
-            Duração: 30 minutos
-        </p>
+        <div class="td-cabecalho">
+            <div>
+                <p class="destaque">AGENDE SUA VISITA</p>
+                <h2 id="titulo-test-drive">Agendar test-drive</h2>
+            </div>
+            <button type="button" id="fechar-test-drive"
+                    class="modal-fechar" aria-label="Fechar janela">&times;</button>
+        </div>
 
         <form id="form-test-drive">
+            <input type="hidden" id="data-test-drive">
+            <input type="hidden" id="horario-test-drive">
 
-            <!-- data -->
-            <label for="data-test-drive">
-                Escolha uma data
-            </label>
+            <div class="td-colunas">
+                <aside class="td-veiculo" aria-label="Veículo selecionado">
+                    <div id="td-foto" class="td-foto"></div>
+                    <div id="td-miniaturas" class="td-miniaturas"
+                         aria-label="Fotografias do veículo" hidden></div>
 
-            <input
-                    type="date"
-                    id="data-test-drive"
-                    required>
+                    <div class="td-identidade">
+                        <h3 id="resumo-veiculo-test-drive"></h3>
+                        <p id="td-ano"></p>
+                        <strong id="td-preco"></strong>
+                    </div>
 
-            <!-- horarios -->
-            <label id="label-horarios-test-drive">
-                Horários disponíveis
-            </label>
+                    <div class="td-beneficios">
+                        <div>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="M12 7v5l3 2"/>
+                            </svg>
+                            <div>
+                                <strong>30 minutos</strong>
+                                <small>Duração do test-drive</small>
+                            </div>
+                        </div>
+                        <div>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m5 11 2-6h10l2 6M3 11h18v7H3zM5 18v3M19 18v3M6 14h2m8 0h2"/>
+                            </svg>
+                            <div>
+                                <strong>Experiência presencial</strong>
+                                <small>Conheça o veículo de perto.</small>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
 
-            <div
-                    id="horarios-test-drive"
-                    class="horarios-test-drive"
-                    role="group"
-                    aria-labelledby="label-horarios-test-drive">
+                <section id="td-escolha" class="td-escolha">
+                    <h3>Escolha uma data</h3>
+
+                    <div class="td-calendario">
+                        <div class="td-calendario-topo">
+                            <button type="button" id="td-mes-anterior"
+                                    aria-label="Mês anterior">&#8249;</button>
+                            <strong id="td-mes" aria-live="polite"></strong>
+                            <button type="button" id="td-mes-proximo"
+                                    aria-label="Próximo mês">&#8250;</button>
+                        </div>
+
+                        <div class="td-semana" aria-hidden="true">
+                            <span>D</span><span>S</span><span>T</span>
+                            <span>Q</span><span>Q</span><span>S</span><span>S</span>
+                        </div>
+
+                        <div id="td-dias" class="td-dias" role="group"
+                             aria-label="Dias do mês"></div>
+                    </div>
+
+                    <h3 id="label-horarios-test-drive">Horários disponíveis</h3>
+                    <p id="td-data-extenso" class="td-data-extenso" hidden></p>
+                    <div id="horarios-test-drive" class="horarios-test-drive"
+                         role="group" aria-labelledby="label-horarios-test-drive"
+                         aria-live="polite"></div>
+                </section>
+
+                <section id="td-sucesso" class="td-sucesso" hidden>
+                    <div class="td-sucesso-icone" aria-hidden="true">✓</div>
+                    <h3>Tudo pronto!</h3>
+                    <p>Seu test-drive foi confirmado.</p>
+                    <strong id="td-sucesso-data"></strong>
+                    <a href="/agendamentos.html" class="botao">Ver meus agendamentos</a>
+                    <button type="button" id="td-voltar" class="td-link">Voltar ao veículo</button>
+                </section>
             </div>
 
-            <input
-                    type="hidden"
-                    id="horario-test-drive">
+            <div class="td-rodape">
+                <p id="mensagem-test-drive" role="status" aria-live="polite"></p>
 
-            <!-- mensagem -->
-            <p id="mensagem-test-drive"
-               role="status"
-               aria-live="polite"></p>
+                <div id="td-acoes" class="td-acoes">
+                    <div class="td-reserva">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="16" rx="2"/>
+                            <path d="M16 3v4M8 3v4M3 10h18m-12 5 2 2 4-4"/>
+                        </svg>
+                        <div>
+                            <strong id="td-reserva-data">Selecione uma data e um horário</strong>
+                            <small id="td-reserva-hora">Duração: 30 minutos</small>
+                        </div>
+                    </div>
 
-            <!-- confirmacao -->
-            <button
-                    type="submit"
-                    class="botao"
-                    id="confirmar-test-drive">
-                Confirmar agendamento
-            </button>
-
+                    <button type="submit" class="botao" id="confirmar-test-drive" disabled>
+                        Confirmar agendamento
+                    </button>
+                </div>
+            </div>
         </form>
-
     </div>
 </dialog>
 
@@ -189,8 +250,7 @@
     </div>
 </footer>
 
-<script src="/js/detalhes.js"></script>
 <script src="/js/auth.js"></script>
-
+<script src="/js/detalhes.js"></script>
 </body>
 </html>

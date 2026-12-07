@@ -7,10 +7,15 @@ test("atualiza horarios quando uma reserva recebe conflito 409", async () => {
     carregarPagina("detalhes.html");
     window.history.replaceState({}, "", "/detalhes.html?id=4");
 
+    sessionStorage.clear();
+    executarScript("auth.js");
+
     sessionStorage.setItem("garagem_token", "token-cliente");
     vi.stubGlobal("obterDadosToken", () => ({ perfil: "CLIENTE" }));
 
-    const modal = document.getElementById("modal-test-drive");
+    const el = id => document.getElementById(id);
+    const modal = el("modal-test-drive");
+
     modal.showModal = vi.fn(() => modal.setAttribute("open", ""));
 
     let consultas = 0;
@@ -48,34 +53,42 @@ test("atualiza horarios quando uma reserva recebe conflito 409", async () => {
     executarScript("detalhes.js");
 
     await vi.waitFor(() => {
-        expect(document.getElementById("secao-agendamento").hidden)
-            .toBe(false);
+        expect(el("secao-agendamento").hidden).toBe(false);
     });
 
-    document.getElementById("abrir-test-drive").click();
+    el("abrir-test-drive").click();
+    expect(modal.open).toBe(true);
 
     const dia = "2099-05-04";
-    const campoData = document.getElementById("data-test-drive");
+    const campoData = el("data-test-drive");
 
     campoData.value = dia;
     campoData.dispatchEvent(new Event("change", { bubbles: true }));
 
+    expect(el("horarios-test-drive").querySelector(".velocimetro"))
+        .not.toBeNull();
+
     await vi.waitFor(() => {
         expect(document.querySelectorAll(".horario-botao")).toHaveLength(2);
     });
+
+    expect(el("horarios-test-drive").querySelector(".velocimetro")).toBeNull();
 
     const botao14 = [...document.querySelectorAll(".horario-botao")]
         .find(botao => botao.textContent === "14:00");
 
     botao14.click();
 
-    document.getElementById("form-test-drive").dispatchEvent(
+    el("form-test-drive").dispatchEvent(
         new Event("submit", { bubbles: true, cancelable: true })
     );
 
+    expect(el("confirmar-test-drive").disabled).toBe(true);
+    expect(el("confirmar-test-drive").querySelector(".velocimetro"))
+        .not.toBeNull();
+
     await vi.waitFor(() => {
-        expect(document.getElementById("mensagem-test-drive").textContent)
-            .toContain("Escolha outro");
+        expect(el("mensagem-test-drive").textContent).toContain("Escolha outro");
     });
 
     const envio = buscar.mock.calls.find(
@@ -90,4 +103,8 @@ test("atualiza horarios quando uma reserva recebe conflito 409", async () => {
 
     expect([...document.querySelectorAll(".horario-botao")]
         .map(botao => botao.textContent)).toEqual(["14:30"]);
+
+    expect(el("confirmar-test-drive").disabled).toBe(true);
+    expect(el("confirmar-test-drive").querySelector(".velocimetro")).toBeNull();
+    expect(consultas).toBe(2);
 });

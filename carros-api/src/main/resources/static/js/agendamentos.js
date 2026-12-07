@@ -1,14 +1,19 @@
-const listaAgendamentos = document.getElementById("lista-agendamentos");
-const mensagemAgendamentos = document.getElementById("mensagem-agendamentos");
+const agendaEl = id => document.getElementById(id);
+const mensagemAgendamentos = agendaEl("mensagem-agendamentos");
+const modalCancelamento = agendaEl("modal-cancelamento");
 
-// mensagens
+let cancelando = false, selecionado = null;
 
-function mostrarMensagemAgendamentos(texto, tipo = "") {
+function mostrarMensagemAgendamentos(texto = "", tipo = "") {
     mensagemAgendamentos.textContent = texto;
     mensagemAgendamentos.className = tipo;
 }
 
-// verificar autenticacao
+function criarCarregamento(texto) {
+    return window.criarVelocimetro(texto, "agenda-carga");
+}
+
+// Sessão
 
 function obterSessaoCliente() {
     const token = sessionStorage.getItem("garagem_token");
@@ -24,286 +29,378 @@ function obterSessaoCliente() {
         const link = document.createElement("a");
         link.href = "/login.html";
         link.textContent = "Fazer login";
-
-        mensagemAgendamentos.appendChild(link);
+        mensagemAgendamentos.append(link);
         return null;
     }
 
     if (dados.perfil !== "CLIENTE") {
         mostrarMensagemAgendamentos(
-            "Esta página está disponível apenas para clientes.",
-            "erro"
+            "Esta página está disponível apenas para clientes.", "erro"
         );
-
         return null;
     }
 
     return token;
 }
 
-// formatar data
+// Datas e veículos
 
 function formatarDataAgendamento(dataHora) {
-    const data = dataHora.split("T")[0];
-    const [ano, mes, dia] = data.split("-");
-
-    return `${dia}/${mes}/${ano}`;
+    return new Date(dataHora).toLocaleDateString("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric"
+    });
 }
-
-// formatar horario
 
 function formatarHorarioAgendamento(dataHora) {
     const inicio = new Date(dataHora);
-    const fim = new Date(inicio.getTime() + 30 * 60 * 1000);
+    const fim = new Date(inicio.getTime() + 30 * 60000);
 
-    function formatar(horario) {
-        const horas = String(horario.getHours()).padStart(2, "0");
-        const minutos = String(horario.getMinutes()).padStart(2, "0");
-
-        return `${horas}h${minutos}`;
-    }
+    const formatar = data => data.toLocaleTimeString("pt-BR", {
+        hour: "2-digit", minute: "2-digit"
+    });
 
     return `${formatar(inicio)} – ${formatar(fim)}`;
 }
 
-// consultar veiculo
+function visitaFutura(a) {
+    return a.status === "CONFIRMADO" && new Date(a.dataHora) > new Date();
+}
 
-async function buscarNomeVeiculo(carroId) {
+function nomeVeiculo(a, carro) {
+    return carro ? `${carro.marca} ${carro.modelo}` : `Veículo #${a.carroId}`;
+}
+
+async function buscarVeiculo(id) {
     try {
-        const resposta = await fetch(`/carros/${carroId}`);
-
-        if (!resposta.ok) {
-            return `Veículo #${carroId}`;
-        }
-
-        const carro = await resposta.json();
-
-        return `${carro.marca} ${carro.modelo}`;
-
+        const resposta = await fetch(`/carros/${id}`);
+        return resposta.ok ? await resposta.json() : null;
     } catch (erro) {
         console.error(erro);
-        return `Veículo #${carroId}`;
+        return null;
     }
 }
 
-// criar cartao
+function preencherFoto(area, a, carro) {
+    area.textContent = "Imagem indisponível";
 
-function criarCartaoAgendamento(agendamento, nomeVeiculo) {
+    if (!carro || (!carro.fotoPrincipal && !carro.quantidadeFotos)) return;
+
+    const imagem = document.createElement("img");
+    imagem.alt = nomeVeiculo(a, carro);
+    imagem.loading = "lazy";
+
+    imagem.onerror = () => {
+        area.textContent = "Imagem indisponível";
+    };
+
+    imagem.src = `/carros/${a.carroId}/foto`;
+    area.replaceChildren(imagem);
+}
+
+// Resumo e cartões
+
+function atualizarContadores(agendamentos) {
+    const contadores = {
+        CONFIRMADO: "total-confirmados",
+        REALIZADO: "total-realizados",
+        CANCELADO: "total-cancelados"
+    };
+
+    Object.entries(contadores).forEach(([status, id]) => {
+        agendaEl(id).textContent =
+            agendamentos.filter(a => a.status === status).length;
+    });
+
+    agendaEl("agenda-resumo").hidden = false;
+}
+
+function criarCartaoAgendamento(a, carro, futuro) {
     const cartao = document.createElement("article");
-    cartao.className = "card-agendamento";
+    cartao.className = futuro
+        ? "card-agendamento"
+        : "card-agendamento agenda-historico";
 
-    const cabecalho = document.createElement("div");
-    cabecalho.className = "agendamento-cabecalho";
+    cartao.innerHTML = `
+        <div class="agenda-visual"></div>
+        <div class="agenda-dados"><h3></h3><p></p></div>
+        <div class="agenda-acoes"><span class="status-agendamento"></span></div>
+    `;
 
-    const nome = document.createElement("h2");
-    nome.textContent = nomeVeiculo;
+    cartao.querySelector("h3").textContent = nomeVeiculo(a, carro);
+    cartao.querySelector(".agenda-dados p").textContent =
+        `${formatarDataAgendamento(a.dataHora)} · ${formatarHorarioAgendamento(a.dataHora)}`;
 
-    const status = document.createElement("span");
-    status.className =
-        `status-agendamento ${agendamento.status.toLowerCase()}`;
-
-    const nomesStatus = {
+    const nomes = {
         CONFIRMADO: "Confirmado",
         CANCELADO: "Cancelado",
         REALIZADO: "Realizado"
     };
 
-    status.textContent =
-        nomesStatus[agendamento.status] || agendamento.status;
+    const status = cartao.querySelector(".status-agendamento");
+    status.className = `status-agendamento ${a.status.toLowerCase()}`;
+    status.textContent = nomes[a.status] || a.status;
 
-    cabecalho.append(nome, status);
+    const visual = cartao.querySelector(".agenda-visual");
 
-    // informacoes
+    if (futuro) {
+        visual.className = "agenda-foto";
+        preencherFoto(visual, a, carro);
 
-    const informacoes = document.createElement("div");
-    informacoes.className = "agendamento-informacoes";
+        if (carro) {
+            const link = document.createElement("a");
+            link.href = `/detalhes.html?id=${a.carroId}`;
+            link.textContent = "Ver veículo";
+            cartao.querySelector(".agenda-dados").append(link);
+        }
 
-    const data = document.createElement("p");
-    data.textContent =
-        `Data: ${formatarDataAgendamento(agendamento.dataHora)}`;
-
-    const horario = document.createElement("p");
-    horario.textContent =
-        `Horário: ${formatarHorarioAgendamento(agendamento.dataHora)}`;
-
-    informacoes.append(data, horario);
-
-    cartao.append(cabecalho, informacoes);
-
-    // cancelar agendamento futuro
-
-    const podeCancelar =
-        agendamento.status === "CONFIRMADO" &&
-        new Date(agendamento.dataHora) > new Date();
-
-    if (podeCancelar) {
         const botao = document.createElement("button");
-
         botao.type = "button";
         botao.className = "botao-cancelar-agendamento";
         botao.textContent = "Cancelar agendamento";
+        botao.onclick = () => abrirCancelamento(a, carro);
 
-        botao.addEventListener("click", () => {
-            cancelarAgendamento(agendamento.id, botao);
-        });
-
-        cartao.appendChild(botao);
+        cartao.querySelector(".agenda-acoes").append(botao);
+    } else {
+        visual.innerHTML = `
+            <svg class="agenda-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                <path d="M16 3v4M8 3v4M3 10h18m-12 5 2 2 4-4"/>
+            </svg>
+        `;
     }
 
     return cartao;
 }
 
-// listar agendamentos
+// Listagem
+
+function limparLista() {
+    agendaEl("agenda-resumo").hidden = true;
+    agendaEl("grupo-proximos").hidden = true;
+    agendaEl("grupo-historico").hidden = true;
+
+    agendaEl("proximos-agendamentos").replaceChildren();
+    agendaEl("historico-agendamentos").replaceChildren();
+}
 
 async function carregarAgendamentos() {
-    listaAgendamentos.replaceChildren();
+    limparLista();
 
     const token = obterSessaoCliente();
+    if (!token) return false;
 
-    if (!token) {
-        return;
-    }
-
-    mostrarMensagemAgendamentos("Carregando agendamentos...");
+    mostrarMensagemAgendamentos();
+    mensagemAgendamentos.append(
+        criarCarregamento("Carregando seus agendamentos...")
+    );
 
     try {
         const resposta = await fetch("/test-drives/me", {
-            headers: {
-                "Authorization": `Bearer ${token}`
-            }
+            headers: { Authorization: `Bearer ${token}` }
         });
 
         if (resposta.status === 401) {
             sessionStorage.removeItem("garagem_token");
-
-            listaAgendamentos.replaceChildren();
             obterSessaoCliente();
-            return;
+            return false;
         }
 
-        if (!resposta.ok) {
-            throw new Error("Erro ao consultar agendamentos.");
-        }
+        if (!resposta.ok) throw new Error("Erro ao consultar agendamentos.");
 
         const agendamentos = await resposta.json();
+        const ids = [...new Set(agendamentos.map(a => a.carroId))];
 
-        if (agendamentos.length === 0) {
-            mostrarMensagemAgendamentos(
-                "Você ainda não possui agendamentos."
+        const veiculos = new Map(await Promise.all(
+            ids.map(async id => [id, await buscarVeiculo(id)])
+        ));
+
+        const proximos = agendamentos.filter(visitaFutura);
+        const historico = agendamentos.filter(a => !proximos.includes(a));
+
+        proximos.sort((a, b) => new Date(a.dataHora) - new Date(b.dataHora));
+        historico.sort((a, b) => new Date(b.dataHora) - new Date(a.dataHora));
+
+        for (const a of proximos) {
+            agendaEl("proximos-agendamentos").append(
+                criarCartaoAgendamento(a, veiculos.get(a.carroId), true)
             );
-            return;
         }
 
-        // carregar dados dos veiculos
+        for (const a of historico) {
+            agendaEl("historico-agendamentos").append(
+                criarCartaoAgendamento(a, veiculos.get(a.carroId), false)
+            );
+        }
 
-        const cartoes = await Promise.all(
-            agendamentos.map(async agendamento => {
-                const nomeVeiculo = await buscarNomeVeiculo(
-                    agendamento.carroId
-                );
+        if (!proximos.length) {
+            const aviso = document.createElement("p");
+            aviso.className = "agenda-vazio";
+            aviso.textContent = "Você não possui próximas visitas.";
+            agendaEl("proximos-agendamentos").append(aviso);
+        }
 
-                return criarCartaoAgendamento(
-                    agendamento,
-                    nomeVeiculo
-                );
-            })
-        );
+        atualizarContadores(agendamentos);
+        agendaEl("grupo-proximos").hidden = false;
+        agendaEl("grupo-historico").hidden = !historico.length;
 
-        listaAgendamentos.replaceChildren(...cartoes);
-        mostrarMensagemAgendamentos("");
+        mostrarMensagemAgendamentos();
+        return true;
 
     } catch (erro) {
         mostrarMensagemAgendamentos(
-            "Não foi possível carregar os agendamentos.",
-            "erro"
+            "Não foi possível carregar os agendamentos.", "erro"
         );
-
         console.error(erro);
+        return false;
     }
 }
 
-// cancelar agendamento
+// Modal de cancelamento
 
-async function cancelarAgendamento(id, botao) {
-    const confirmar = window.confirm(
-        "Deseja realmente cancelar este test-drive?"
-    );
+function estadoCancelamento(estado) {
+    ["confirmacao", "carregando", "sucesso"].forEach(nome => {
+        agendaEl(`cancelamento-${nome}`).hidden = nome !== estado;
+    });
 
-    if (!confirmar) {
-        return;
+    agendaEl("fechar-cancelamento").disabled = estado === "carregando";
+
+    if (estado === "confirmacao") {
+        modalCancelamento.setAttribute("aria-labelledby", "titulo-cancelamento");
+        modalCancelamento.removeAttribute("aria-label");
+    } else {
+        modalCancelamento.removeAttribute("aria-labelledby");
+        modalCancelamento.setAttribute("aria-label",
+            estado === "sucesso" ? "Agendamento cancelado" : "Cancelando agendamento");
     }
+}
+
+function abrirCancelamento(a, carro) {
+    if (cancelando || modalCancelamento.open) return;
+
+    selecionado = a;
+
+    agendaEl("cancelar-veiculo").textContent = nomeVeiculo(a, carro);
+    agendaEl("cancelar-data").textContent = formatarDataAgendamento(a.dataHora);
+    agendaEl("cancelar-horario").textContent = formatarHorarioAgendamento(a.dataHora);
+    agendaEl("erro-cancelamento").textContent = "";
+    agendaEl("confirmar-cancelamento").disabled = false;
+
+    preencherFoto(agendaEl("cancelar-foto"), a, carro);
+    estadoCancelamento("confirmacao");
+
+    modalCancelamento.showModal();
+    agendaEl("manter-visita").focus();
+}
+
+function fecharCancelamento() {
+    if (cancelando) return;
+
+    modalCancelamento.close();
+    selecionado = null;
+}
+
+["fechar-cancelamento", "manter-visita", "concluir-cancelamento"]
+    .forEach(id => agendaEl(id).onclick = fecharCancelamento);
+
+modalCancelamento.onclick = evento => {
+    if (evento.target === modalCancelamento) fecharCancelamento();
+};
+
+modalCancelamento.oncancel = evento => {
+    evento.preventDefault();
+    fecharCancelamento();
+};
+
+// Confirmar cancelamento
+
+async function cancelarAgendamento() {
+    if (cancelando || !selecionado) return;
 
     const token = obterSessaoCliente();
+    const erroModal = agendaEl("erro-cancelamento");
+    const confirmar = agendaEl("confirmar-cancelamento");
 
     if (!token) {
+        erroModal.textContent = "Sua sessão não está disponível. Faça login novamente.";
+        confirmar.disabled = true;
         return;
     }
 
-    botao.disabled = true;
-    mostrarMensagemAgendamentos("Cancelando agendamento...");
+    cancelando = true;
+    confirmar.disabled = true;
+    erroModal.textContent = "";
+
+    agendaEl("cancelamento-carregando").replaceChildren(
+        criarCarregamento("Cancelando agendamento...")
+    );
+
+    estadoCancelamento("carregando");
+
+    let sucesso = false;
+    let podeTentarNovamente = true;
 
     try {
-        const resposta = await fetch(
-            `/test-drives/${id}/cancelar`,
-            {
-                method: "PATCH",
-                headers: {
-                    "Authorization": `Bearer ${token}`
+        const resposta = await fetch(`/test-drives/${selecionado.id}/cancelar`, {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${token}` }
+        });
+
+        switch (resposta.status) {
+            case 204: {
+                sucesso = true;
+                const atualizado = await carregarAgendamentos();
+
+                if (atualizado) {
+                    mostrarMensagemAgendamentos(
+                        "Agendamento cancelado com sucesso!", "sucesso"
+                    );
                 }
+
+                agendaEl("cancelamento-sucesso").querySelector("p").textContent =
+                    atualizado
+                        ? "Sua visita foi cancelada com sucesso. Consulte os detalhes no histórico."
+                        : "Sua visita foi cancelada. Atualize a página para consultar o histórico.";
+
+                break;
             }
-        );
 
-        if (resposta.status === 204) {
-            await carregarAgendamentos();
+            case 401:
+                sessionStorage.removeItem("garagem_token");
+                limparLista();
+                obterSessaoCliente();
+                erroModal.textContent = "Sua sessão expirou. Faça login novamente.";
+                podeTentarNovamente = false;
+                break;
 
-            mostrarMensagemAgendamentos(
-                "Agendamento cancelado com sucesso!",
-                "sucesso"
-            );
+            case 403:
+                erroModal.textContent = "Você não tem permissão para cancelar este agendamento.";
+                podeTentarNovamente = false;
+                break;
 
-            return;
+            case 409:
+                await carregarAgendamentos();
+                erroModal.textContent = "Este agendamento não pode mais ser cancelado.";
+                podeTentarNovamente = false;
+                break;
+
+            default:
+                throw new Error("Erro ao cancelar agendamento.");
         }
-
-        if (resposta.status === 401) {
-            sessionStorage.removeItem("garagem_token");
-            listaAgendamentos.replaceChildren();
-            obterSessaoCliente();
-            return;
-        }
-
-        if (resposta.status === 403) {
-            mostrarMensagemAgendamentos(
-                "Você não tem permissão para cancelar este agendamento.",
-                "erro"
-            );
-            return;
-        }
-
-        if (resposta.status === 409) {
-            mostrarMensagemAgendamentos(
-                "Este agendamento não pode mais ser cancelado.",
-                "erro"
-            );
-
-            await carregarAgendamentos();
-            return;
-        }
-
-        throw new Error("Erro ao cancelar agendamento.");
 
     } catch (erro) {
-        mostrarMensagemAgendamentos(
-            "Não foi possível cancelar o agendamento.",
-            "erro"
-        );
-
+        erroModal.textContent =
+            "Não foi possível confirmar o cancelamento. Tente novamente.";
         console.error(erro);
 
     } finally {
-        botao.disabled = false;
+        cancelando = false;
+        confirmar.disabled = sucesso || !podeTentarNovamente;
+
+        estadoCancelamento(sucesso ? "sucesso" : "confirmacao");
+        agendaEl(sucesso ? "concluir-cancelamento" : "manter-visita").focus();
     }
 }
 
-// iniciar pagina
+agendaEl("confirmar-cancelamento").onclick = cancelarAgendamento;
 
 carregarAgendamentos();

@@ -14,14 +14,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import javax.imageio.ImageIO;
-
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -29,7 +26,6 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.math.BigDecimal;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -51,40 +47,48 @@ class AdminVeiculosIT extends BaseTest {
     private String modelo;
     private String token;
     private boolean tentouCadastrar;
-
     private AdminPage admin;
 
     @BeforeEach
     void preparar() {
-
         wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-
         modelo = "Teste-" + UUID.randomUUID();
         tentouCadastrar = false;
     }
 
     @Test
     void deveAcessarPainelAdministrativo() {
-
         entrarComoAdmin();
 
         assertTrue(admin.painelVisivel());
         assertTrue(admin.quantidadeVeiculos() > 0);
 
-        assertTrue(driver.findElement(
-                By.id("novo-carro")
-        ).isDisplayed());
+        assertTrue(driver.findElement(By.id("novo-carro")).isDisplayed());
+        assertFalse(driver.findElement(By.id("secao-test-drives-admin")).isDisplayed());
 
-        assertTrue(driver.findElement(
-                By.id("secao-test-drives-admin")
-        ).isDisplayed());
+        admin.abrirTestDrives();
+
+        assertTrue(driver.findElement(By.id("secao-test-drives-admin")).isDisplayed());
+        assertFalse(driver.findElement(By.id("secao-veiculos-admin")).isDisplayed());
+
+        assertEquals("true", driver.findElement(
+                By.id("aba-test-drives")
+        ).getDomAttribute("aria-pressed"));
+
+        admin.abrirVeiculos();
+
+        assertTrue(driver.findElement(By.id("novo-carro")).isDisplayed());
+        assertFalse(driver.findElement(By.id("secao-test-drives-admin")).isDisplayed());
+
+        assertEquals("true", driver.findElement(
+                By.id("aba-veiculos")
+        ).getDomAttribute("aria-pressed"));
 
         assertTrue(driver.getCurrentUrl().endsWith("/admin.html"));
     }
 
     @Test
     void deveCadastrarVeiculo() throws Exception {
-
         entrarComoAdmin();
 
         JsonNode carro = cadastrarVeiculo();
@@ -98,8 +102,7 @@ class AdminVeiculosIT extends BaseTest {
                 carro.get("preco").decimalValue()
         ));
 
-        assertTrue(admin.obterDadosVeiculo(modelo)
-                .contains("DISPONIVEL"));
+        assertTrue(admin.obterDadosVeiculo(modelo).contains("DISPONIVEL"));
 
         CatalogoPage catalogo = new CatalogoPage(driver, wait);
 
@@ -108,26 +111,18 @@ class AdminVeiculosIT extends BaseTest {
         catalogo.filtrar("Selenium", modelo, "");
 
         assertEquals(1, catalogo.quantidadeCarros());
-
-        assertEquals(
-                "Selenium " + modelo,
-                catalogo.obterNomePrimeiroCarro()
-        );
+        assertEquals("Selenium " + modelo, catalogo.obterNomePrimeiroCarro());
     }
 
     @Test
     void deveEditarVeiculo() throws Exception {
-
         entrarComoAdmin();
-
         cadastrarVeiculo();
 
         admin.abrirEdicao(modelo);
-
         admin.preencher("cor", "Branco");
         admin.preencher("preco", "72000");
         admin.preencher("quilometragem", "30000");
-
         admin.salvarEdicao();
 
         JsonNode carro = buscarVeiculo();
@@ -139,69 +134,50 @@ class AdminVeiculosIT extends BaseTest {
                 carro.get("preco").decimalValue()
         ));
 
-        driver.get(urlBase + "/detalhes.html?id="
-                + carro.get("id").asLong());
+        driver.get(urlBase + "/detalhes.html?id=" + carro.get("id").asLong());
 
         DetalhesPage detalhes = new DetalhesPage(driver, wait);
         detalhes.aguardarCarregamento();
 
-        assertEquals("Branco", driver.findElement(
-                By.id("carro-cor")
-        ).getText());
+        assertEquals("Branco", driver.findElement(By.id("carro-cor")).getText());
     }
 
     @Test
     void deveAtualizarGaleriaDeFotos() throws Exception {
-
         entrarComoAdmin();
-
         cadastrarVeiculo();
 
         admin.abrirEdicao(modelo);
-
-        Path novaFoto = criarFoto("foto4.png", Color.YELLOW);
-
-        admin.adicionarFotos(List.of(novaFoto), 4);
-
+        admin.adicionarFotos(List.of(criarFoto("foto4.png", Color.YELLOW)), 4);
         admin.salvarEdicao();
 
         JsonNode carro = buscarVeiculo();
 
         assertEquals(4, carro.get("quantidadeFotos").asInt());
 
-        driver.get(urlBase + "/detalhes.html?id="
-                + carro.get("id").asLong());
+        driver.get(urlBase + "/detalhes.html?id=" + carro.get("id").asLong());
 
         DetalhesPage detalhes = new DetalhesPage(driver, wait);
         detalhes.aguardarCarregamento();
 
         By miniaturas = By.cssSelector(".miniatura-botao");
 
-        wait.until(
-                ExpectedConditions.numberOfElementsToBe(miniaturas, 4)
-        );
+        wait.until(ExpectedConditions.numberOfElementsToBe(miniaturas, 4));
 
         WebElement ultimaFoto = driver.findElements(miniaturas).get(3);
 
         JavascriptExecutor js = (JavascriptExecutor) driver;
 
-        js.executeScript(
-                "arguments[0].scrollIntoView({behavior: 'instant', block: 'center'});",
-                ultimaFoto
-        );
-
-        js.executeScript("arguments[0].click();", ultimaFoto);
-
-        By imagem = By.cssSelector("#imagem-detalhes img");
+        js.executeScript("""
+                arguments[0].scrollIntoView({behavior:'instant', block:'center'});
+                arguments[0].click();
+                """, ultimaFoto);
 
         wait.until(d -> {
-
-            WebElement foto = d.findElement(imagem);
+            WebElement foto = d.findElement(By.cssSelector("#imagem-detalhes img"));
 
             return foto.getDomAttribute("src").endsWith("/fotos/3")
-                    && Integer.parseInt(
-                            foto.getDomProperty("naturalWidth")
-                    ) > 0;
+                    && Integer.parseInt(foto.getDomProperty("naturalWidth")) > 0;
         });
 
         assertEquals("true", ultimaFoto.getDomAttribute("aria-pressed"));
@@ -209,59 +185,47 @@ class AdminVeiculosIT extends BaseTest {
 
     @Test
     void deveDesativarVeiculo() throws Exception {
-
         entrarComoAdmin();
-
         cadastrarVeiculo();
 
         admin.desativar(modelo);
 
-        JsonNode carro = buscarVeiculo();
-
-        assertEquals("INATIVO", carro.get("situacao").asText());
+        assertEquals("INATIVO", buscarVeiculo().get("situacao").asText());
 
         CatalogoPage catalogo = new CatalogoPage(driver, wait);
 
         catalogo.abrir(urlBase);
         catalogo.aguardarCarregamento();
-
         catalogo.filtrar("Selenium", modelo, "");
 
         assertEquals(0, catalogo.quantidadeCarros());
     }
 
-    // autenticacao
+    // Autenticação e preparação
 
     private void entrarComoAdmin() {
-
         String email = System.getenv("SELENIUM_ADMIN_EMAIL");
         String senha = System.getenv("SELENIUM_ADMIN_PASSWORD");
 
         assertNotNull(email, "Informe o e-mail do administrador.");
         assertNotNull(senha, "Informe a senha do administrador.");
-
         assertFalse(email.isBlank());
         assertFalse(senha.isBlank());
 
         AuthPage auth = new AuthPage(driver, wait);
 
         driver.get(urlBase + "/login.html");
-
         auth.entrar(email, senha);
         auth.aguardarLogin();
 
         token = auth.obterToken();
-
         assertNotNull(token);
 
         admin = new AdminPage(driver, wait);
         admin.abrirPainel();
     }
 
-    // preparar veiculo para o teste
-
     private JsonNode cadastrarVeiculo() throws Exception {
-
         List<Path> fotos = List.of(
                 criarFoto("foto1.png", Color.BLUE),
                 criarFoto("foto2.png", Color.RED),
@@ -273,35 +237,28 @@ class AdminVeiculosIT extends BaseTest {
         admin.adicionarFotos(fotos, 3);
 
         tentouCadastrar = true;
-
         admin.salvarCadastro();
 
         return buscarVeiculo();
     }
 
     private Path criarFoto(String nome, Color cor) throws Exception {
-
-        BufferedImage imagem = new BufferedImage(
-                200, 150, BufferedImage.TYPE_INT_RGB
-        );
+        BufferedImage imagem = new BufferedImage(200, 150, BufferedImage.TYPE_INT_RGB);
 
         Graphics2D desenho = imagem.createGraphics();
-
         desenho.setColor(cor);
         desenho.fillRect(0, 0, 200, 150);
         desenho.dispose();
 
         Path arquivo = pastaFotos.resolve(nome);
-
         ImageIO.write(imagem, "png", arquivo.toFile());
 
         return arquivo;
     }
 
-    // consulta administrativa
+    // Consultas à API
 
     private JsonNode listarVeiculos() throws Exception {
-
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(urlBase + "/adm/carros"))
                 .header("Authorization", "Bearer " + token)
@@ -318,46 +275,31 @@ class AdminVeiculosIT extends BaseTest {
         return mapper.readTree(resposta.body());
     }
 
-    private JsonNode buscarVeiculo() throws Exception {
-
-        for (JsonNode carro : listarVeiculos()) {
-
-            if ("Selenium".equals(carro.get("marca").asText())
-                    && modelo.equals(carro.get("modelo").asText())) {
-
-                return carro;
-            }
-        }
-
-        throw new IllegalStateException(
-                "Veiculo de teste nao encontrado."
-        );
+    private boolean veiculoDoTeste(JsonNode carro) {
+        return "Selenium".equals(carro.get("marca").asText())
+                && modelo.equals(carro.get("modelo").asText());
     }
 
-    // desativar apenas o veiculo criado pelo teste
+    private JsonNode buscarVeiculo() throws Exception {
+        for (JsonNode carro : listarVeiculos()) {
+            if (veiculoDoTeste(carro)) return carro;
+        }
+
+        throw new IllegalStateException("Veiculo de teste nao encontrado.");
+    }
 
     @AfterEach
     void limparDados() throws Exception {
-
-        if (token == null || !tentouCadastrar) {
-            return;
-        }
+        if (token == null || !tentouCadastrar) return;
 
         for (JsonNode carro : listarVeiculos()) {
-
-            if (!"Selenium".equals(carro.get("marca").asText())
-                    || !modelo.equals(carro.get("modelo").asText())) {
-
-                continue;
-            }
-
-            if ("INATIVO".equals(carro.get("situacao").asText())) {
+            if (!veiculoDoTeste(carro)
+                    || "INATIVO".equals(carro.get("situacao").asText())) {
                 continue;
             }
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(urlBase + "/carros/"
-                            + carro.get("id").asLong()))
+                    .uri(URI.create(urlBase + "/carros/" + carro.get("id").asLong()))
                     .header("Authorization", "Bearer " + token)
                     .timeout(Duration.ofSeconds(30))
                     .DELETE()

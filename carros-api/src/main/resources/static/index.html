@@ -7,8 +7,9 @@
 
     <title>GARAGEM | Loja de Veículos</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/home.css">
 </head>
-<body>
+<body class="pagina-inicial">
 
 <header>
     <nav class="container">
@@ -54,19 +55,59 @@
 
 <main>
     <section class="hero">
-        <div class="container">
-            <p class="destaque">SUA PRÓXIMA CONQUISTA</p>
+        <div class="container hero-layout">
 
-            <h1>Encontre o carro que combina com você.</h1>
+            <div class="hero-conteudo">
 
-            <p class="descricao">
-                Explore nossa seleção de veículos e encontre
-                o modelo ideal para sua próxima jornada.
-            </p>
+                <p class="destaque">SUA PRÓXIMA CONQUISTA</p>
 
-            <a href="#catalogo" class="botao">
-                Explorar veículos
-            </a>
+                <h1>Encontre o carro que combina com você.</h1>
+
+                <p class="descricao">
+                    Explore nossa seleção de veículos e encontre
+                    o modelo ideal para sua próxima jornada.
+                </p>
+
+                <a href="#catalogo" class="botao">
+                    Explorar veículos
+                    <span aria-hidden="true">&darr;</span>
+                </a>
+
+            </div>
+
+            <aside class="hero-guia"
+                   aria-label="Como funciona">
+
+                <p class="destaque">
+                    DO CATÁLOGO AO VOLANTE
+                </p>
+
+                <div class="guia-etapa">
+                    <span>01</span>
+                    <div>
+                        <h2>Encontre seu veículo</h2>
+                        <p>Explore nossa seleção de modelos.</p>
+                    </div>
+                </div>
+
+                <div class="guia-etapa">
+                    <span>02</span>
+                    <div>
+                        <h2>Conheça os detalhes</h2>
+                        <p>Confira fotografias e especificações.</p>
+                    </div>
+                </div>
+
+                <div class="guia-etapa">
+                    <span>03</span>
+                    <div>
+                        <h2>Agende um test-drive</h2>
+                        <p>Escolha um horário disponível.</p>
+                    </div>
+                </div>
+
+            </aside>
+
         </div>
     </section>
 
@@ -117,7 +158,7 @@
         </form>
 
         <!-- veículos -->
-        <div id="lista-carros">
+        <div id="lista-carros" aria-live="polite">
             <p>Carregando veículos...</p>
         </div>
     </section>

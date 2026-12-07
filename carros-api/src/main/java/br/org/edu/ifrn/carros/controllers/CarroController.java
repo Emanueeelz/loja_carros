@@ -1,12 +1,14 @@
-
 package br.org.edu.ifrn.carros.controllers;
 
 import br.org.edu.ifrn.carros.dto.CarroRequest;
 import br.org.edu.ifrn.carros.model.Carro;
 import br.org.edu.ifrn.carros.services.CarroService;
 import br.org.edu.ifrn.carros.services.FotoService;
+
 import jakarta.validation.Valid;
+
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +30,8 @@ public class CarroController {
         this.fotos = fotos;
     }
 
+    // listar veiculos
+
     @GetMapping
     public List<Carro> listar(
             @RequestParam(required = false) String marca,
@@ -36,30 +40,46 @@ public class CarroController {
             @RequestParam(required = false) BigDecimal precoMax,
             @RequestParam(required = false) Integer ano
     ) {
-        return service.listar(marca, modelo, precoMin, precoMax, ano);
+        return service.listar(
+                marca, modelo, precoMin, precoMax, ano
+        );
     }
+
+    // buscar veiculo por id
 
     @GetMapping("/{id}")
     public Carro buscar(@PathVariable Long id) {
+
         return service.buscarDisponivel(id);
     }
 
-    // fotografia principal utilizada pelo catálogo.
+    // fotografia principal
+
     @GetMapping("/{id}/foto")
-    public ResponseEntity<Resource> buscarFoto(@PathVariable Long id) {
-        return responderFoto(service.buscarNomeFotoDisponivel(id, 0));
+    public ResponseEntity<Resource> buscarFoto(
+            @PathVariable Long id
+    ) {
+        return responderFoto(
+                service.buscarNomeFotoDisponivel(id, 0)
+        );
     }
 
-    // foto 0 = capa; índices 1 a 4 = fotografias adicionais.
+    // fotografias da galeria
+
     @GetMapping("/{id}/fotos/{indice}")
     public ResponseEntity<Resource> buscarFotoGaleria(
             @PathVariable Long id,
             @PathVariable int indice
     ) {
-        return responderFoto(service.buscarNomeFotoDisponivel(id, indice));
+        return responderFoto(
+                service.buscarNomeFotoDisponivel(id, indice)
+        );
     }
 
+    // resposta com cache HTTP e ETag
+
     private ResponseEntity<Resource> responderFoto(String nome) {
+
         Resource recurso = fotos.carregar(nome);
 
         MediaType tipo = nome.endsWith(".png")
@@ -69,16 +89,34 @@ public class CarroController {
                 : MediaType.IMAGE_JPEG;
 
         return ResponseEntity.ok()
+
+                // formato da imagem
                 .contentType(tipo)
+
+                // permite armazenamento com revalidacao
+                .cacheControl(
+                        CacheControl.noCache().cachePrivate()
+                )
+
+                // identifica a versao da fotografia
+                .eTag(nome)
+
+                // impede interpretacao incorreta do arquivo
                 .header("X-Content-Type-Options", "nosniff")
+
                 .body(recurso);
     }
 
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    // cadastrar veiculo
+
+    @PostMapping(
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     public ResponseEntity<Carro> criar(
             @Valid @RequestPart("dados") CarroRequest request,
             @RequestPart("fotos") List<MultipartFile> fotos
     ) {
+
         Carro carro = service.criar(request, fotos);
 
         return ResponseEntity
@@ -86,13 +124,18 @@ public class CarroController {
                 .body(carro);
     }
 
+    // atualizar veiculo
+
     @PutMapping("/{id}")
     public Carro atualizar(
             @PathVariable Long id,
             @Valid @RequestBody CarroRequest request
     ) {
+
         return service.atualizar(id, request);
     }
+
+    // atualizar galeria
 
     @PutMapping(
             value = "/{id}/fotos",
@@ -102,8 +145,11 @@ public class CarroController {
             @PathVariable Long id,
             @RequestPart("fotos") List<MultipartFile> imagens
     ) {
+
         return service.atualizarGaleria(id, imagens);
     }
+
+    // atualizar fotografia principal
 
     @PutMapping(
             value = "/{id}/foto",
@@ -113,12 +159,19 @@ public class CarroController {
             @PathVariable Long id,
             @RequestPart("foto") MultipartFile foto
     ) {
+
         return service.atualizarFoto(id, foto);
     }
 
+    // desativar veiculo
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+    public ResponseEntity<Void> excluir(
+            @PathVariable Long id
+    ) {
+
         service.excluir(id);
+
         return ResponseEntity.noContent().build();
     }
 }

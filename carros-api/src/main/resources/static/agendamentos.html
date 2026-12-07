@@ -1,89 +1,132 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Meus Agendamentos | GARAGEM</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/agendamentos.css">
 </head>
-<body>
+<body class="pagina-agenda">
 
 <header>
     <nav class="container">
         <a href="/" class="logo">GARAGEM<span>.</span></a>
 
         <div class="nav-acoes">
-            <a href="/#catalogo" class="menu-link">
-                Ver veículos
-            </a>
-
-            <a href="/agendamentos.html"
-               class="menu-link"
-               id="link-agendamentos">
-                Meus agendamentos
-            </a>
-
-            <a href="/login.html"
-               class="menu-link"
-               id="link-entrar">
-                Entrar
-            </a>
-
-            <a href="/cadastro.html"
-               class="menu-link"
-               id="link-cadastro">
-                Criar conta
-            </a>
-
-            <a href="/admin.html"
-               class="menu-link"
-               id="link-admin"
-               hidden>
-                Painel
-            </a>
-
-            <button
-                    type="button"
-                    id="botao-sair"
-                    hidden>
-                Sair
-            </button>
+            <a href="/#catalogo" class="menu-link">Ver veículos</a>
+            <a href="/agendamentos.html" class="menu-link" id="link-agendamentos">Meus agendamentos</a>
+            <a href="/login.html" class="menu-link" id="link-entrar">Entrar</a>
+            <a href="/cadastro.html" class="menu-link" id="link-cadastro">Criar conta</a>
+            <a href="/admin.html" class="menu-link" id="link-admin" hidden>Painel</a>
+            <button type="button" id="botao-sair" hidden>Sair</button>
         </div>
     </nav>
 </header>
 
 <main class="container pagina-agendamentos">
+    <a href="/#catalogo" class="link-voltar">← Voltar ao catálogo</a>
 
-    <a href="/#catalogo" class="link-voltar">
-        ← Voltar ao catálogo
-    </a>
-
-    <!-- titulo -->
     <section class="agendamentos-topo">
         <p class="destaque">SUA GARAGEM</p>
         <h1>Meus agendamentos</h1>
-
-        <p>
-            Acompanhe seus test-drives e consulte
-            as datas e os horários reservados.
-        </p>
+        <p>Acompanhe e gerencie suas visitas.</p>
     </section>
 
-    <!-- mensagens -->
-    <p id="mensagem-agendamentos"
-       role="status"
-       aria-live="polite">
+    <div class="agenda-resumo" id="agenda-resumo" hidden>
+        <div>
+            <strong id="total-confirmados">0</strong>
+            <span>Confirmados</span>
+        </div>
+        <div>
+            <strong id="total-realizados">0</strong>
+            <span>Realizados</span>
+        </div>
+        <div>
+            <strong id="total-cancelados">0</strong>
+            <span>Cancelados</span>
+        </div>
+    </div>
+
+    <p id="mensagem-agendamentos" role="status" aria-live="polite">
         Carregando agendamentos...
     </p>
 
-    <!-- lista -->
-    <section id="lista-agendamentos"
-             class="lista-agendamentos"
+    <section id="lista-agendamentos" class="lista-agendamentos"
              aria-label="Meus test-drives">
-    </section>
 
+        <div id="grupo-proximos" hidden>
+            <h2>Próximas visitas</h2>
+            <div id="proximos-agendamentos" class="agenda-grupo"></div>
+        </div>
+
+        <div id="grupo-historico" hidden>
+            <h2>Histórico de visitas</h2>
+            <div id="historico-agendamentos" class="agenda-grupo"></div>
+        </div>
+    </section>
 </main>
+
+<!-- Modal de cancelamento -->
+
+<dialog id="modal-cancelamento" aria-labelledby="titulo-cancelamento">
+
+    <button type="button" id="fechar-cancelamento"
+            class="cancelar-fechar" aria-label="Fechar">&times;</button>
+
+    <div id="cancelamento-confirmacao">
+        <div class="cancelar-icone">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                <path d="M16 3v4M8 3v4M3 10h18M9 13l6 5M15 13l-6 5"/>
+            </svg>
+        </div>
+
+        <h2 id="titulo-cancelamento">Cancelar test-drive?</h2>
+        <p>Tem certeza de que deseja cancelar esta visita?
+            O horário será liberado para outros clientes.</p>
+
+        <div class="cancelar-resumo">
+            <div id="cancelar-foto" class="agenda-foto"></div>
+            <div>
+                <strong id="cancelar-veiculo"></strong>
+                <small id="cancelar-data"></small>
+                <small id="cancelar-horario"></small>
+            </div>
+        </div>
+
+        <div class="cancelar-acoes">
+            <button type="button" id="manter-visita" autofocus>
+                Manter visita
+            </button>
+            <button type="button" id="confirmar-cancelamento">
+                Confirmar cancelamento
+            </button>
+        </div>
+
+        <p id="erro-cancelamento" role="alert"></p>
+    </div>
+
+    <div id="cancelamento-carregando" role="status" hidden></div>
+
+    <div id="cancelamento-sucesso" hidden>
+        <div class="cancelar-icone sucesso">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12 5 5L20 7"/>
+            </svg>
+        </div>
+
+        <h2>Agendamento cancelado</h2>
+        <p>Sua visita foi cancelada com sucesso.
+            Consulte os detalhes no histórico.</p>
+
+        <button type="button" class="botao" id="concluir-cancelamento">
+            Concluir
+        </button>
+    </div>
+
+</dialog>
 
 <footer>
     <div class="container">
@@ -94,6 +137,5 @@
 
 <script src="/js/auth.js"></script>
 <script src="/js/agendamentos.js"></script>
-
 </body>
 </html>
