@@ -3,13 +3,22 @@ async function carregarCarros() {
 
     const marca = document.getElementById("marca").value.trim();
     const modelo = document.getElementById("modelo").value.trim();
+    const ano = document.getElementById("ano")?.value;
+    const precoMin = document.getElementById("precoMin")?.value;
     const precoMax = document.getElementById("precoMax").value;
 
     const parametros = new URLSearchParams();
 
     if (marca) parametros.set("marca", marca);
     if (modelo) parametros.set("modelo", modelo);
+    if (ano) parametros.set("ano", ano);
+    if (precoMin) parametros.set("precoMin", precoMin);
     if (precoMax) parametros.set("precoMax", precoMax);
+
+    if (precoMin && precoMax && Number(precoMin) > Number(precoMax)) {
+        lista.textContent = "O preço mínimo não pode superar o máximo.";
+        return;
+    }
 
     lista.textContent = "Carregando veículos...";
 
@@ -29,6 +38,7 @@ async function carregarCarros() {
 
         if (carros.length === 0) {
             const mensagem = document.createElement("p");
+
             mensagem.className = "mensagem-catalogo";
             mensagem.textContent = parametros.toString()
                 ? "Nenhum veículo encontrado para esses filtros."
@@ -45,22 +55,27 @@ async function carregarCarros() {
 
             if (carro.fotoPrincipal) {
                 const imagem = document.createElement("img");
+
                 imagem.src = `/carros/${carro.id}/foto`;
                 imagem.alt = `${carro.marca} ${carro.modelo}`;
                 imagem.loading = "lazy";
 
                 imagem.onerror = () => {
                     const semFoto = document.createElement("div");
+
                     semFoto.className = "sem-foto";
                     semFoto.textContent = "Imagem indisponível";
+
                     imagem.replaceWith(semFoto);
                 };
 
                 card.appendChild(imagem);
             } else {
                 const semFoto = document.createElement("div");
+
                 semFoto.className = "sem-foto";
                 semFoto.textContent = "Imagem indisponível";
+
                 card.appendChild(semFoto);
             }
 
@@ -71,6 +86,7 @@ async function carregarCarros() {
             titulo.textContent = `${carro.marca} ${carro.modelo}`;
 
             const detalhes = document.createElement("p");
+
             const quilometragem = Number(
                 carro.quilometragem
             ).toLocaleString("pt-BR");
@@ -79,6 +95,7 @@ async function carregarCarros() {
                 `${carro.anoModelo} • ${quilometragem} km`;
 
             const preco = document.createElement("strong");
+
             preco.textContent = Number(carro.preco).toLocaleString(
                 "pt-BR",
                 {
@@ -98,20 +115,14 @@ async function carregarCarros() {
     }
 }
 
-document.getElementById("filtros").addEventListener(
-    "submit",
-    evento => {
-        evento.preventDefault();
-        carregarCarros();
-    }
-);
+document.getElementById("filtros").addEventListener("submit", evento => {
+    evento.preventDefault();
+    carregarCarros();
+});
 
-document.getElementById("limpar-filtros").addEventListener(
-    "click",
-    () => {
-        document.getElementById("filtros").reset();
-        carregarCarros();
-    }
-);
+document.getElementById("limpar-filtros").addEventListener("click", () => {
+    document.getElementById("filtros").reset();
+    carregarCarros();
+});
 
 carregarCarros();

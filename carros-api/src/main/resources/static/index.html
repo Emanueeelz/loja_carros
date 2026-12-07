@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -20,29 +19,20 @@
                 Ver veículos
             </a>
 
-            <a href="/agendamentos.html"
-               class="menu-link"
-               id="link-agendamentos"
-               hidden>
+            <a href="/agendamentos.html" class="menu-link"
+               id="link-agendamentos" hidden>
                 Meus agendamentos
             </a>
 
-            <a href="/login.html"
-               class="menu-link"
-               id="link-entrar">
+            <a href="/login.html" class="menu-link" id="link-entrar">
                 Entrar
             </a>
 
-            <a href="/cadastro.html"
-               class="menu-link"
-               id="link-cadastro">
+            <a href="/cadastro.html" class="menu-link" id="link-cadastro">
                 Criar conta
             </a>
 
-            <a href="/admin.html"
-               class="menu-link"
-               id="link-admin"
-               hidden>
+            <a href="/admin.html" class="menu-link" id="link-admin" hidden>
                 Painel
             </a>
 
@@ -58,7 +48,6 @@
         <div class="container hero-layout">
 
             <div class="hero-conteudo">
-
                 <p class="destaque">SUA PRÓXIMA CONQUISTA</p>
 
                 <h1>Encontre o carro que combina com você.</h1>
@@ -72,15 +61,11 @@
                     Explorar veículos
                     <span aria-hidden="true">&darr;</span>
                 </a>
-
             </div>
 
-            <aside class="hero-guia"
-                   aria-label="Como funciona">
+            <aside class="hero-guia" aria-label="Como funciona">
 
-                <p class="destaque">
-                    DO CATÁLOGO AO VOLANTE
-                </p>
+                <p class="destaque">DO CATÁLOGO AO VOLANTE</p>
 
                 <div class="guia-etapa">
                     <span>01</span>
@@ -107,11 +92,11 @@
                 </div>
 
             </aside>
-
         </div>
     </section>
 
     <section class="catalogo container" id="catalogo">
+
         <div class="catalogo-topo">
             <div>
                 <p class="destaque">NOSSA SELEÇÃO</p>
@@ -123,30 +108,29 @@
             </p>
         </div>
 
-        <!-- filtros de pesquisa -->
+        <!-- Filtros de pesquisa -->
         <form id="filtros">
-            <input
-                    type="text"
-                    id="marca"
-                    placeholder="Marca"
-                    aria-label="Marca"
-            >
 
-            <input
-                    type="text"
-                    id="modelo"
-                    placeholder="Modelo"
-                    aria-label="Modelo"
-            >
+            <input type="text" id="marca"
+                   placeholder="Marca" aria-label="Marca">
 
-            <input
-                    type="number"
-                    id="precoMax"
-                    placeholder="Preço máximo"
-                    aria-label="Preço máximo"
-                    min="0"
-                    step="0.01"
-            >
+            <input type="text" id="modelo"
+                   placeholder="Modelo" aria-label="Modelo">
+
+            <input type="number" id="ano"
+                   placeholder="Ano de fabricação"
+                   aria-label="Ano de fabricação"
+                   min="1886" step="1">
+
+            <input type="number" id="precoMin"
+                   placeholder="Preço mínimo"
+                   aria-label="Preço mínimo"
+                   min="0" step="0.01">
+
+            <input type="number" id="precoMax"
+                   placeholder="Preço máximo"
+                   aria-label="Preço máximo"
+                   min="0" step="0.01">
 
             <button type="submit" class="botao-buscar">
                 Buscar veículos
@@ -155,12 +139,14 @@
             <button type="button" id="limpar-filtros">
                 Limpar
             </button>
+
         </form>
 
-        <!-- veículos -->
+        <!-- Veículos -->
         <div id="lista-carros" aria-live="polite">
             <p>Carregando veículos...</p>
         </div>
+
     </section>
 </main>
 
@@ -171,10 +157,7 @@
     </div>
 </footer>
 
-<!-- catálogo -->
 <script src="/js/catalogo.js"></script>
-
-<!-- autenticação -->
 <script src="/js/auth.js"></script>
 
 </body>

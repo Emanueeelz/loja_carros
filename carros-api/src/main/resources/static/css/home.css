@@ -55,7 +55,9 @@
     box-shadow: 0 24px 60px rgba(0,0,0,.18);
 }
 
-.hero-guia .destaque { font-size: 11px; letter-spacing: 2px; margin-bottom: 8px; }
+.hero-guia .destaque {
+    font-size: 11px; letter-spacing: 2px; margin-bottom: 8px;
+}
 
 .guia-etapa {
     display: flex; align-items: flex-start;
@@ -64,23 +66,34 @@
 }
 
 .guia-etapa:last-child { padding-bottom: 0; border-bottom: none; }
-.guia-etapa > span { color: var(--ouro); font-size: 19px; font-weight: 700; line-height: 1.4; }
-.guia-etapa h2 { font-size: 17px; font-weight: 600; line-height: 1.4; margin-bottom: 5px; }
+
+.guia-etapa > span {
+    color: var(--ouro); font-size: 19px;
+    font-weight: 700; line-height: 1.4;
+}
+
+.guia-etapa h2 {
+    font-size: 17px; font-weight: 600;
+    line-height: 1.4; margin-bottom: 5px;
+}
+
 .guia-etapa p { font-size: 13px; color: var(--texto-secundario); }
 
 /* Catálogo */
 
 .pagina-inicial .catalogo {
-    min-height: 400px; padding: 78px 0 100px; scroll-margin-top: 20px;
+    min-height: 400px; padding: 78px 0 100px;
+    scroll-margin-top: 20px;
 }
 
 .pagina-inicial .catalogo-topo {
-    display: flex; justify-content: space-between; align-items: flex-end;
-    gap: 20px; margin-bottom: 30px;
+    display: flex; justify-content: space-between;
+    align-items: flex-end; gap: 20px; margin-bottom: 30px;
 }
 
 .pagina-inicial .catalogo h2 {
-    line-height: 1.2; font-size: clamp(30px, 4vw, 40px); letter-spacing: -1px;
+    line-height: 1.2; font-size: clamp(30px, 4vw, 40px);
+    letter-spacing: -1px;
 }
 
 .pagina-inicial .catalogo .destaque { margin-bottom: 12px; }
@@ -94,9 +107,10 @@
 
 .pagina-inicial #filtros {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto auto;
-    align-items: stretch; gap: 12px; padding: 22px; margin-bottom: 30px;
-    background: #191e24; border: 1px solid var(--borda); border-radius: 12px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch; gap: 12px; padding: 22px;
+    margin-bottom: 30px; background: #191e24;
+    border: 1px solid var(--borda); border-radius: 12px;
 }
 
 .pagina-inicial #filtros input {
@@ -122,14 +136,20 @@
     min-height: 48px; border-radius: 6px;
 }
 
-.botao-buscar { background: var(--ouro); color: var(--fundo); }
+.botao-buscar {
+    background: var(--ouro); color: var(--fundo);
+}
+
 .botao-buscar:hover { background: var(--ouro-claro); }
 
 .pagina-inicial #limpar-filtros {
-    color: #fff; border: 1px solid #3a4149; background: transparent;
+    color: #fff; border: 1px solid #3a4149;
+    background: transparent;
 }
 
-.pagina-inicial #limpar-filtros:hover { background: var(--borda); }
+.pagina-inicial #limpar-filtros:hover {
+    background: var(--borda);
+}
 
 /* Cartões */
 
@@ -161,11 +181,13 @@
 
 .pagina-inicial .card-carro img,
 .pagina-inicial .card-carro .sem-foto {
-    width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover;
+    width: 100%; height: auto;
+    aspect-ratio: 16 / 10; object-fit: cover;
 }
 
 .pagina-inicial .card-info {
-    display: flex; flex-direction: column; flex: 1; padding: 22px;
+    display: flex; flex-direction: column;
+    flex: 1; padding: 22px;
 }
 
 .pagina-inicial .card-info h3 {
@@ -174,19 +196,23 @@
 }
 
 .pagina-inicial .card-info p {
-    color: var(--texto-secundario); font-size: 13px; margin-bottom: 22px;
+    color: var(--texto-secundario);
+    font-size: 13px; margin-bottom: 22px;
 }
 
 .pagina-inicial .card-info strong {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center;
+    justify-content: space-between;
     gap: 8px; margin-top: auto; padding-top: 16px;
-    border-top: 1px solid var(--borda); color: var(--ouro); font-size: 21px;
+    border-top: 1px solid var(--borda);
+    color: var(--ouro); font-size: 21px;
 }
 
 .pagina-inicial .card-info strong::after {
     content: "\2197"; display: grid; place-items: center;
     width: 32px; height: 32px; flex-shrink: 0;
-    border: 1px solid #45413a; border-radius: 50%; font-size: 16px;
+    border: 1px solid #45413a; border-radius: 50%;
+    font-size: 16px;
 }
 
 .pagina-inicial .mensagem-catalogo {
@@ -198,7 +224,8 @@
 
 .pagina-inicial a:focus-visible,
 .pagina-inicial button:focus-visible {
-    outline: 2px solid var(--ouro); outline-offset: 4px;
+    outline: 2px solid var(--ouro);
+    outline-offset: 4px;
 }
 
 .pagina-inicial footer { padding: 32px 0; background: #0d1014; }
@@ -210,20 +237,39 @@
     .pagina-inicial .hero { padding: 80px 0; }
     .pagina-inicial .hero-layout { gap: 30px; }
     .hero-guia { padding: 24px; }
-    .pagina-inicial #filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .pagina-inicial #filtros {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 760px) {
     .pagina-inicial nav { gap: 18px; }
     .pagina-inicial .nav-acoes { gap: 14px; }
     .pagina-inicial .hero { padding: 64px 0; }
-    .pagina-inicial .hero-layout { grid-template-columns: 1fr; gap: 36px; }
-    .pagina-inicial .hero h1 { font-size: clamp(36px, 8vw, 52px); letter-spacing: -1.5px; }
+
+    .pagina-inicial .hero-layout {
+        grid-template-columns: 1fr; gap: 36px;
+    }
+
+    .pagina-inicial .hero h1 {
+        font-size: clamp(36px, 8vw, 52px);
+        letter-spacing: -1.5px;
+    }
+
     .pagina-inicial .hero .descricao { font-size: 15px; }
     .pagina-inicial .catalogo { padding: 54px 0 70px; }
-    .pagina-inicial .catalogo-topo { flex-direction: column; align-items: flex-start; }
+
+    .pagina-inicial .catalogo-topo {
+        flex-direction: column; align-items: flex-start;
+    }
+
     .pagina-inicial .catalogo-descricao { max-width: 100%; }
-    .pagina-inicial #filtros { grid-template-columns: 1fr; padding: 16px; }
+
+    .pagina-inicial #filtros {
+        grid-template-columns: 1fr; padding: 16px;
+    }
+
     .pagina-inicial #lista-carros { gap: 18px; }
     .pagina-inicial .card-info { padding: 20px; }
 }
@@ -231,8 +277,11 @@
 @media (prefers-reduced-motion: reduce) {
     html:has(body.pagina-inicial) { scroll-behavior: auto; }
 
-    .pagina-inicial *, .pagina-inicial *::before, .pagina-inicial *::after {
-        transition: none !important; animation: none !important;
+    .pagina-inicial *,
+    .pagina-inicial *::before,
+    .pagina-inicial *::after {
+        transition: none !important;
+        animation: none !important;
     }
 
     .pagina-inicial .card-carro:hover { transform: none; }

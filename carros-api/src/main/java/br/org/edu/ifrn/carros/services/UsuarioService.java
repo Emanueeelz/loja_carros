@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Instant;
 import java.util.List;
@@ -86,7 +87,16 @@ public class UsuarioService {
     @Transactional
     public void excluir(Long id) {
         Usuario usuario = buscar(id);
-        repository.delete(usuario);
+
+        try {
+            repository.delete(usuario);
+            repository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Usuario possui registros vinculados.");
+        }
+
         emitir("USUARIO_EXCLUIDO", usuario);
     }
 

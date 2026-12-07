@@ -1,27 +1,35 @@
 # GARAGEM — Loja de Veículos
 
-Sistema web de gerenciamento e comercialização de veículos, desenvolvido como trabalho final da disciplina de Desenvolvimento Web para a Nuvem do IFRN.
+Sistema web de gerenciamento e comercialização de veículos,
+desenvolvido como trabalho final da disciplina de Desenvolvimento
+Web para a Nuvem do IFRN.
 
 ## Funcionalidades
 
 ### Visitante
+
 - Consulta ao catálogo de veículos disponíveis.
-- Pesquisa e filtragem de veículos.
+- Pesquisa por marca e modelo.
+- Filtros por ano de fabricação e faixa de preço.
 - Visualização de detalhes e fotografias.
 - Cadastro e autenticação.
 
 ### Cliente
+
 - Consulta de horários disponíveis.
 - Agendamento de test-drives.
 - Consulta e cancelamento dos próprios agendamentos.
 
 ### Administrador
+
 - Cadastro, atualização e desativação de veículos.
 - Gerenciamento das fotografias.
+- Gerenciamento de usuários.
 - Consulta e gerenciamento dos agendamentos.
 - Cancelamento e confirmação de realização de test-drives.
 
 ### Auditoria
+
 - Registro das operações realizadas.
 - Identificação do usuário responsável.
 - Comunicação assíncrona através do RabbitMQ.
@@ -47,12 +55,16 @@ Sistema web de gerenciamento e comercialização de veículos, desenvolvido como
 
 O sistema possui dois microserviços:
 
-- `carros-api`: responsável pelo gerenciamento de veículos, usuários, autenticação, agendamentos e disponibilização do frontend.
-- `logs-api`: responsável pelo recebimento, processamento e armazenamento dos eventos de auditoria.
+- `carros-api`: gerenciamento de veículos, usuários,
+  autenticação, agendamentos e disponibilização do frontend.
+- `logs-api`: recebimento, processamento e armazenamento
+  dos eventos de auditoria.
 
-O backend utiliza arquitetura em camadas, separando controllers, services, repositories, entidades, DTOs e configurações.
+O backend utiliza arquitetura em camadas, separando controllers,
+services, repositories, entidades, DTOs e configurações.
 
-O frontend utiliza arquivos estáticos integrados ao Spring Boot, realizando requisições à API REST.
+O frontend utiliza arquivos estáticos integrados ao Spring Boot,
+realizando requisições à API REST.
 
 ```mermaid
 flowchart TD
@@ -63,8 +75,6 @@ flowchart TD
     E --> F[Logs API]
     F --> C
 ```
-
-Os dois microserviços utilizam o banco de dados `emanuel` no ambiente de apresentação, mantendo suas respectivas tabelas.
 
 ## Estrutura do projeto
 
@@ -89,41 +99,64 @@ loja_carros/
 ## Pré-requisitos
 
 ### Ambiente de desenvolvimento
+
 - Java JDK 17.
 - Git.
-- MySQL para execução local da aplicação.
+- MySQL.
 - Node.js e npm para os testes do frontend.
 - Google Chrome para os testes Selenium.
 
 ### Ambiente de publicação
+
 - Java 17.
 - MySQL.
 - RabbitMQ.
 
-O projeto utiliza Maven Wrapper, dispensando a instalação independente do Maven.
+O projeto utiliza Maven Wrapper, dispensando a instalação
+independente do Maven.
 
-O MySQL e o RabbitMQ utilizados na apresentação são disponibilizados pela infraestrutura do professor.
+O MySQL e o RabbitMQ utilizados na apresentação são
+disponibilizados pela infraestrutura do professor.
 
 ## Banco de dados
 
-A estrutura das tabelas é gerenciada pelo Hibernate a partir das entidades Java, utilizando:
+A estrutura das tabelas é gerenciada pelo Hibernate:
 
 ```properties
 spring.jpa.hibernate.ddl-auto=update
 ```
 
+### Modelagem
+
+O sistema utiliza as seguintes tabelas principais:
+
+- `carro`: dados dos veículos.
+- `carro_fotos_adicionais`: fotografias adicionais.
+- `usuario`: dados e credenciais dos usuários.
+- `test_drive`: agendamentos.
+- `log_operacao`: registros de auditoria.
+
+Os agendamentos possuem chaves estrangeiras relacionadas
+às tabelas de veículos e usuários, garantindo a integridade
+referencial.
+
+A exclusão de usuários com registros vinculados é impedida,
+preservando o histórico dos agendamentos.
+
 ### Ambiente de apresentação
 
-Criar o banco de dados pelo phpMyAdmin disponibilizado no servidor:
+Criar o banco de dados pelo phpMyAdmin do servidor:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS emanuel
 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-As tabelas serão criadas automaticamente durante a inicialização dos microserviços, desde que o usuário MySQL possua as permissões necessárias.
+As tabelas serão criadas automaticamente durante a
+inicialização dos microserviços, desde que o usuário MySQL
+possua as permissões necessárias.
 
-Não é necessária a importação dos bancos utilizados durante o desenvolvimento. A aplicação utilizará um banco novo no ambiente de apresentação.
+Não é necessária a importação do banco de desenvolvimento.
 
 ## Configuração da publicação
 
@@ -143,22 +176,24 @@ Não é necessária a importação dos bancos utilizados durante o desenvolvimen
 | Porta carros-api | 8080 |
 | Porta logs-api | 8081 |
 | Diretório de fotografias | IMG |
+| Fuso horário | America/Fortaleza |
 
-A publicação de eventos está habilitada por padrão no `application.properties` do carros-api:
+A publicação de eventos permanece habilitada:
 
 ```properties
 app.rabbitmq.publicacao.habilitada=${APP_RABBITMQ_PUBLICACAO_HABILITADA:true}
 ```
 
-Os executáveis preparados para a apresentação utilizam as credenciais fornecidas pelo professor e uma chave JWT previamente gerada.
+Os executáveis preparados para a apresentação possuem
+as configurações necessárias ao ambiente do professor.
 
-Não será necessário informar manualmente essas credenciais durante a inicialização dos executáveis.
+O fuso horário é definido automaticamente na inicialização
+dos microserviços.
 
-A aplicação utiliza os serviços existentes no servidor, sem exigir alterações nas configurações do MySQL ou RabbitMQ.
+Não será necessário configurar manualmente as credenciais
+ou modificar os serviços existentes no servidor.
 
 ## Variáveis de ambiente
-
-As configurações da aplicação podem ser sobrescritas pelas seguintes variáveis de ambiente:
 
 | Variável | Finalidade |
 |---|---|
@@ -174,24 +209,25 @@ As configurações da aplicação podem ser sobrescritas pelas seguintes variáv
 | APP_RABBITMQ_PUBLICACAO_HABILITADA | Publicação de eventos |
 | IMG_DIR | Diretório das fotografias |
 | PORT_CARROS | Porta da aplicação |
-| PORT_LOGS | Porta do serviço de auditoria |
+| PORT_LOGS | Porta da auditoria |
 
-Essas variáveis permitem adaptar a aplicação a diferentes ambientes.
+As senhas e a chave JWT não possuem valores confidenciais
+incorporados aos arquivos de configuração atuais do repositório.
 
-Os executáveis da apresentação já possuem as configurações necessárias para o ambiente disponibilizado pelo professor.
+Os executáveis preparados para a apresentação contêm
+configurações privadas e devem ser compartilhados somente
+com pessoas autorizadas.
 
-As credenciais confidenciais e a chave JWT não devem ser publicadas no repositório. Os executáveis preparados com essas informações devem ser entregues privadamente.
-
-## Execução do projeto
-
-Clone o repositório:
+## Execução do código-fonte
 
 ```bash
 git clone https://github.com/Emanueeelz/loja_carros.git
 cd loja_carros
 ```
 
-Para executar o projeto a partir do código-fonte, configurar as conexões com MySQL e RabbitMQ e fornecer uma chave JWT válida através das variáveis de ambiente.
+Para executar a partir do código-fonte, fornecer as
+credenciais necessárias e uma chave JWT válida através
+das variáveis de ambiente.
 
 ### Carros API
 
@@ -209,15 +245,15 @@ Dentro do módulo `logs-api`:
 .\mvnw.cmd spring-boot:run
 ```
 
-A execução completa dos microserviços requer uma conexão válida com MySQL e RabbitMQ.
+A execução completa requer conexões válidas com
+MySQL e RabbitMQ.
 
 ### Frontend
 
-O frontend é disponibilizado automaticamente pelo Spring Boot em:
+O frontend é disponibilizado automaticamente pelo
+Spring Boot em:
 
 http://localhost:8080
-
-Não é necessário iniciar um servidor frontend independente ou instalar dependências JavaScript para utilizar a aplicação.
 
 Os arquivos HTML, CSS e JavaScript estão localizados em:
 
@@ -225,81 +261,70 @@ Os arquivos HTML, CSS e JavaScript estão localizados em:
 carros-api/src/main/resources/static/
 ```
 
+Não é necessário iniciar um servidor frontend independente.
+
 ## Geração dos executáveis
 
-### Carros API
-
-Dentro do módulo `carros-api`:
+Dentro de cada módulo:
 
 ```powershell
-.\mvnw.cmd clean package
+.\mvnw.cmd clean verify
 ```
 
-Executável gerado:
+Arquivos gerados:
 
 ```text
-target/carros-api-0.0.1-SNAPSHOT.jar
+carros-api/target/carros-api-0.0.1-SNAPSHOT.jar
+logs-api/target/logs-api-0.0.1-SNAPSHOT.jar
 ```
 
-### Logs API
+Os executáveis podem ser renomeados para `carros-api.jar`
+e `logs-api.jar`.
 
-Dentro do módulo `logs-api`:
+Uma compilação a partir do repositório utiliza as
+configurações públicas e exige o fornecimento das credenciais
+em tempo de execução ou um empacotamento privado.
 
-```powershell
-.\mvnw.cmd clean package
-```
-
-Executável gerado:
-
-```text
-target/logs-api-0.0.1-SNAPSHOT.jar
-```
-
-Os executáveis podem ser renomeados para `carros-api.jar` e `logs-api.jar`, respectivamente.
-
-### Frontend
-
-Dentro do módulo `carros-api`:
-
-```powershell
-Compress-Archive -Path ".\src\main\resources\static\*" `
--DestinationPath ".\frontend.zip" -Force
-```
-
-O frontend é entregue separadamente em formato ZIP e também está incorporado ao executável principal.
+Os executáveis da apresentação foram preparados
+separadamente com as configurações privadas necessárias.
 
 ## Publicação na AWS EC2
 
-A publicação será realizada na infraestrutura disponibilizada pelo professor, utilizando os serviços MySQL e RabbitMQ existentes no servidor.
+A publicação será realizada na infraestrutura
+disponibilizada pelo professor.
 
-### Arquivos de entrega
+### Arquivos executáveis
 
 ```text
-GARAGEM/
+executaveis-garagem/
 ├── carros-api.jar
-├── logs-api.jar
-└── frontend.zip
+└── logs-api.jar
 ```
+
+O frontend está incorporado ao carros-api.jar,
+dispensando um executável ou arquivo ZIP separado.
 
 ### Inicialização
 
-Após criar o banco `emanuel` pelo phpMyAdmin, iniciar os microserviços em processos separados.
+Após criar o banco `emanuel` pelo phpMyAdmin,
+iniciar os microserviços em processos separados.
 
-Primeiramente, iniciar o microserviço de auditoria:
+Primeiramente, iniciar o serviço de auditoria:
 
 ```bash
-java -Duser.timezone=America/Fortaleza -jar logs-api.jar
+java -jar logs-api.jar
 ```
 
 Em seguida, iniciar a aplicação principal:
 
 ```bash
-java -Duser.timezone=America/Fortaleza -jar carros-api.jar
+java -jar carros-api.jar
 ```
 
-O Hibernate será responsável pela criação das tabelas e o RabbitMQ pela comunicação entre os microserviços.
+O Hibernate gerencia a estrutura das tabelas e o RabbitMQ
+realiza a comunicação assíncrona entre os microserviços.
 
-As fotografias serão armazenadas no diretório externo `IMG`, utilizado pela aplicação durante sua execução.
+As fotografias serão armazenadas no diretório externo `IMG`.
 
 ### Endereços de acesso
 
@@ -309,17 +334,16 @@ As fotografias serão armazenadas no diretório externo `IMG`, utilizado pela ap
 | Auditoria no servidor | http://localhost:8081/logs |
 | Aplicação publicada | A definir após o deploy |
 
-O endereço público será informado após a publicação na AWS EC2.
-
-As portas dos microserviços poderão ser ajustadas conforme a disponibilidade no servidor, sem alterar a configuração dos serviços MySQL e RabbitMQ.
-
-O endpoint de auditoria permanece restrito à interface de loopback do servidor.
+O endpoint de auditoria permanece restrito à
+interface de loopback do servidor.
 
 ## Usuários de demonstração
 
-O cadastro público cria exclusivamente usuários com perfil CLIENTE.
+O cadastro público cria exclusivamente usuários
+com perfil CLIENTE.
 
-Para preparar uma conta administrativa, cadastrar um usuário pela aplicação e alterar seu perfil através do phpMyAdmin:
+Para preparar uma conta administrativa, cadastrar
+um usuário pela aplicação e alterar seu perfil no phpMyAdmin:
 
 ```sql
 UPDATE usuario
@@ -334,11 +358,8 @@ Contas previstas para demonstração:
 | ADMIN | admin.demo@exemplo.com |
 | CLIENTE | cliente.demo@exemplo.com |
 
-As contas e suas respectivas senhas de demonstração serão cadastradas no ambiente de apresentação.
-
-O catálogo de veículos pode ser acessado sem autenticação.
-
-As funcionalidades administrativas e de agendamento exigem autenticação conforme o perfil do usuário.
+As contas e suas senhas serão cadastradas no ambiente
+de apresentação.
 
 ## Segurança
 
@@ -348,26 +369,28 @@ As funcionalidades administrativas e de agendamento exigem autenticação confor
 - Validação dos dados recebidos.
 - Controle de acesso aos agendamentos.
 - Validação das fotografias enviadas.
+- Integridade referencial dos agendamentos.
 - Identificação do responsável pelas operações auditadas.
-- Restrição do acesso externo ao microserviço de logs.
+- Restrição do acesso externo ao serviço de logs.
+- Proteção das credenciais no código-fonte atual.
 
 ## Testes automatizados
 
-O projeto possui testes unitários, de integração e de interface.
-
 | Categoria | Quantidade |
 |---|---:|
-| Backend — carros-api | 75 |
+| Backend — carros-api | 77 |
 | Backend — logs-api | 5 |
 | Selenium | 20 |
 | Vitest | 5 |
-| Total | 105 |
+| Total | 107 |
 
-Os 105 testes foram aprovados em suas respectivas execuções durante o desenvolvimento.
+Os 107 testes foram aprovados em suas respectivas
+execuções durante o desenvolvimento.
+
+Os 82 testes do backend foram executados novamente
+durante o empacotamento definitivo.
 
 ### Testes do carros-api
-
-Dentro do módulo `carros-api`:
 
 ```powershell
 .\mvnw.cmd clean verify
@@ -377,13 +400,12 @@ Os testes de integração utilizam um banco H2 temporário.
 
 ### Testes do logs-api
 
-Dentro do módulo `logs-api`:
-
 ```powershell
 .\mvnw.cmd clean test
 ```
 
-Os testes do consumidor utilizam Mockito, não dependendo de uma conexão real com MySQL ou RabbitMQ.
+Os testes do consumidor utilizam Mockito,
+dispensando conexões reais com MySQL e RabbitMQ.
 
 ### Testes do frontend
 
@@ -396,7 +418,8 @@ npm test
 
 ### Testes Selenium
 
-Com a aplicação de desenvolvimento em execução, configurar as credenciais de teste:
+Com a aplicação de desenvolvimento em execução,
+configurar as credenciais de teste:
 
 ```powershell
 $env:SELENIUM_ADMIN_EMAIL = "EMAIL_ADMIN"
@@ -410,31 +433,19 @@ Executar:
 .\mvnw.cmd verify -Pselenium
 ```
 
-Os testes Selenium verificam o comportamento da aplicação através do navegador.
-
-Esses testes utilizam o ambiente de desenvolvimento e não devem ser executados sobre o banco de apresentação.
+Os testes Selenium utilizam o ambiente de desenvolvimento
+e não devem ser executados sobre o banco de apresentação.
 
 ### Cobertura de código
 
-O JaCoCo gera automaticamente o relatório de cobertura do backend principal durante a fase verify.
-
-```powershell
-.\mvnw.cmd clean verify
-```
+O JaCoCo gera automaticamente o relatório de cobertura
+do backend principal durante a fase verify.
 
 Relatório gerado:
 
 ```text
 carros-api/target/site/jacoco/index.html
 ```
-
-Para visualizar o relatório pelo PowerShell:
-
-```powershell
-Start-Process ".\target\site\jacoco\index.html"
-```
-
-O relatório deve ser preservado antes de executar novos comandos de limpeza e empacotamento.
 
 ### Relatórios de execução
 
@@ -456,18 +467,21 @@ O relatório deve ser preservado antes de executar novos comandos de limpeza e e
 - Geração de tokens JWT.
 - Consulta de horários disponíveis.
 - Prevenção de agendamentos conflitantes.
+- Integridade referencial.
 - Cancelamento e realização de test-drives.
 - Navegação e interação com as interfaces.
-- Processamento de eventos de auditoria.
+- Processamento dos eventos de auditoria.
 - Prevenção de registros de auditoria duplicados.
 
 ## Auditoria
 
-Os eventos são publicados pelo carros-api após a conclusão bem-sucedida das transações.
+Os eventos são publicados pelo carros-api após a
+conclusão bem-sucedida das transações.
 
-O logs-api recebe os eventos através da fila `emanuel` do RabbitMQ e armazena os registros na tabela `log_operacao`.
+O logs-api recebe os eventos através da fila `emanuel`
+do RabbitMQ e armazena os registros na tabela `log_operacao`.
 
-Cada novo registro pode conter:
+Cada registro pode conter:
 
 - Identificador do evento.
 - Módulo e ação realizada.
@@ -477,18 +491,22 @@ Cada novo registro pode conter:
 - Horário da ocorrência.
 - Horário do recebimento.
 
-São auditadas operações de autenticação bem-sucedida, gerenciamento de usuários, veículos e test-drives.
+São auditadas operações de autenticação bem-sucedida,
+gerenciamento de usuários, veículos e test-drives.
 
 A publicação utiliza mensagens persistentes e uma fila durável.
 
-O consumidor verifica o identificador do evento para impedir registros duplicados.
+O consumidor verifica o identificador do evento para
+impedir registros duplicados.
 
-A comunicação real entre os microserviços será validada no ambiente AWS EC2 disponibilizado pelo professor.
+A comunicação real entre os microserviços será validada
+no ambiente AWS EC2 disponibilizado pelo professor.
 
 ## Autor
 
 Emanuel Tavares
 
-Instituto Federal de Educação, Ciência e Tecnologia do Rio Grande do Norte — IFRN.
+Instituto Federal de Educação, Ciência e Tecnologia
+do Rio Grande do Norte — IFRN.
 
 Disciplina: Desenvolvimento Web para a Nuvem.
