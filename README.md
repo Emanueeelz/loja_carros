@@ -18,7 +18,7 @@ Web para a Nuvem do IFRN.
 
 - Consulta de horários disponíveis.
 - Agendamento de test-drives.
-- Consulta e cancelamento dos próprios agendamentos.
+- Consulta, reagendamento e cancelamento dos próprios agendamentos.
 
 ### Administrador
 
@@ -68,12 +68,12 @@ realizando requisições à API REST.
 
 ```mermaid
 flowchart TD
-    A[Navegador] --> B[Carros API]
-    B --> C[(MySQL - emanuel)]
-    B --> D[Diretorio IMG]
-    B --> E[RabbitMQ - fila emanuel]
-    E --> F[Logs API]
-    F --> C
+  A[Navegador] --> B[Carros API]
+  B --> C[(MySQL - emanuel)]
+  B --> D[Diretorio IMG]
+  B --> E[RabbitMQ - fila emanuel]
+  E --> F[Logs API]
+  F --> C
 ```
 
 ## Estrutura do projeto
@@ -143,7 +143,7 @@ referencial.
 A exclusão de usuários com registros vinculados é impedida,
 preservando o histórico dos agendamentos.
 
-### Ambiente de apresentação
+### Criação do banco de dados
 
 Criar o banco de dados pelo phpMyAdmin do servidor:
 
@@ -158,6 +158,92 @@ possua as permissões necessárias.
 
 Não é necessária a importação do banco de desenvolvimento.
 
+### Configuração inicial do sistema
+
+> **IMPORTANTE:** Em uma instalação nova, o banco de dados
+> estará inicialmente vazio, sem usuários, veículos ou
+> agendamentos cadastrados.
+>
+> Para utilizar e demonstrar todas as funcionalidades do
+> sistema, será necessário cadastrar uma conta de cliente
+> e uma conta de administrador.
+
+O procedimento abaixo deve ser realizado após a
+inicialização dos dois microserviços.
+
+#### 1. Cadastro das contas
+
+Acesse a página de cadastro da aplicação e crie dois usuários.
+
+Sugestão de contas para demonstração:
+
+| Nome | E-mail | Perfil desejado |
+|---|---|---|
+| Administrador | admin.demo@exemplo.com | ADMIN |
+| Cliente | cliente.demo@exemplo.com | CLIENTE |
+
+As senhas poderão ser definidas durante o cadastro,
+respeitando as validações da aplicação.
+
+Por padrão, todos os usuários cadastrados pela aplicação
+recebem o perfil CLIENTE.
+
+#### 2. Configuração do administrador
+
+Acesse o phpMyAdmin e execute:
+
+```sql
+USE emanuel;
+
+UPDATE usuario
+SET perfil = 'ADMIN'
+WHERE email = 'admin.demo@exemplo.com';
+```
+
+Caso tenha utilizado outro e-mail no cadastro do administrador,
+substitua o endereço informado no comando SQL.
+
+Para verificar os usuários e seus respectivos perfis:
+
+```sql
+SELECT id, nome, email, perfil
+FROM usuario;
+```
+
+A conta administrativa deverá possuir o perfil ADMIN,
+enquanto a outra conta deverá permanecer como CLIENTE.
+
+Caso o administrador já esteja autenticado, realize o
+logout e entre novamente no sistema para obter um novo
+token JWT com as permissões administrativas.
+
+#### 3. Cadastro dos veículos
+
+Acesse o sistema utilizando a conta administrativa
+e realize o cadastro dos veículos pelo painel administrativo.
+
+Cada veículo deve possuir entre três e cinco fotografias,
+respeitando os formatos e tamanhos permitidos pela aplicação.
+
+Para demonstrar os agendamentos de test-drive, é necessário
+possuir pelo menos um veículo com situação DISPONIVEL.
+
+#### 4. Utilização do sistema
+
+Com as contas e os veículos cadastrados, será possível
+demonstrar as funcionalidades dos diferentes perfis:
+
+- **Visitante:** consultar o catálogo, pesquisar veículos
+  e visualizar suas informações.
+- **Cliente:** consultar veículos, agendar, reagendar
+  e cancelar test-drives.
+- **Administrador:** gerenciar veículos, fotografias,
+  usuários e agendamentos.
+
+Os registros de auditoria serão gerados conforme
+as operações forem realizadas e processadas pelos
+microserviços através do RabbitMQ.
+
 ## Configuração da publicação
 
 | Configuração | Valor |
@@ -166,11 +252,11 @@ Não é necessária a importação do banco de desenvolvimento.
 | Host MySQL | localhost |
 | Porta MySQL | 3306 |
 | Usuário MySQL | aluno |
-| Senha MySQL | Fornecida pelo professor |
+| Senha MySQL | Já configurada no JAR |
 | Host RabbitMQ | localhost |
 | Porta RabbitMQ | 5672 |
 | Usuário RabbitMQ | aluno |
-| Senha RabbitMQ | Fornecida pelo professor |
+| Senha RabbitMQ | Já configurada no JAR |
 | Fila RabbitMQ | emanuel |
 | Publicação de eventos | true |
 | Porta carros-api | 8080 |
@@ -191,7 +277,8 @@ O fuso horário é definido automaticamente na inicialização
 dos microserviços.
 
 Não será necessário configurar manualmente as credenciais
-ou modificar os serviços existentes no servidor.
+dos executáveis, desde que o servidor corresponda ao
+ambiente informado pelo professor.
 
 ## Variáveis de ambiente
 
@@ -302,7 +389,8 @@ executaveis-garagem/
 ```
 
 O frontend está incorporado ao carros-api.jar,
-dispensando um executável ou arquivo ZIP separado.
+dispensando um executável ou arquivo ZIP separado
+para seu funcionamento.
 
 ### Inicialização
 
@@ -326,6 +414,22 @@ realiza a comunicação assíncrona entre os microserviços.
 
 As fotografias serão armazenadas no diretório externo `IMG`.
 
+### Preparação para demonstração
+
+Após a inicialização dos microserviços:
+
+1. Acessar a aplicação pelo navegador.
+2. Cadastrar duas contas de usuário.
+3. Promover uma das contas ao perfil ADMIN pelo phpMyAdmin.
+4. Manter a outra conta com perfil CLIENTE.
+5. Entrar no painel administrativo e cadastrar veículos.
+6. Entrar como cliente e realizar agendamentos.
+7. Demonstrar o gerenciamento dos agendamentos.
+8. Verificar os registros de auditoria.
+
+O procedimento detalhado está disponível na seção
+[Configuração inicial do sistema](#configuração-inicial-do-sistema).
+
 ### Endereços de acesso
 
 | Serviço | Endereço |
@@ -336,30 +440,6 @@ As fotografias serão armazenadas no diretório externo `IMG`.
 
 O endpoint de auditoria permanece restrito à
 interface de loopback do servidor.
-
-## Usuários de demonstração
-
-O cadastro público cria exclusivamente usuários
-com perfil CLIENTE.
-
-Para preparar uma conta administrativa, cadastrar
-um usuário pela aplicação e alterar seu perfil no phpMyAdmin:
-
-```sql
-UPDATE usuario
-SET perfil = 'ADMIN'
-WHERE email = 'admin.demo@exemplo.com';
-```
-
-Contas previstas para demonstração:
-
-| Perfil | E-mail |
-|---|---|
-| ADMIN | admin.demo@exemplo.com |
-| CLIENTE | cliente.demo@exemplo.com |
-
-As contas e suas senhas serão cadastradas no ambiente
-de apresentação.
 
 ## Segurança
 
@@ -382,7 +462,7 @@ de apresentação.
 | Backend — logs-api | 5 |
 | Selenium | 20 |
 | Vitest | 5 |
-| Total | 107 |
+| **Total** | **107** |
 
 Os 107 testes foram aprovados em suas respectivas
 execuções durante o desenvolvimento.
@@ -502,11 +582,26 @@ impedir registros duplicados.
 A comunicação real entre os microserviços será validada
 no ambiente AWS EC2 disponibilizado pelo professor.
 
+## Documentação e entrega
+
+A documentação técnica, os executáveis definitivos e os
+relatórios de testes estão organizados no Google Drive
+para entrega ao professor.
+
+A documentação contempla a arquitetura do sistema,
+o diagrama entidade-relacionamento (DER), os endpoints
+REST, a segurança, os testes automatizados, a cobertura
+de código e o procedimento de publicação.
+
 ## Autor
 
-Emanuel Tavares
+Emanuel Correia Tavares
 
 Instituto Federal de Educação, Ciência e Tecnologia
 do Rio Grande do Norte — IFRN.
+
+Campus Parnamirim.
+
+Curso Superior de Tecnologia em Sistemas para Internet.
 
 Disciplina: Desenvolvimento Web para a Nuvem.
